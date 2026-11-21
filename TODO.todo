@@ -35,6 +35,11 @@ Ak Shulker Picker:
     ✔ テクスチャを3種類作る @done(26-11-21 21:53)
     ✔ レシピの JSON（ISI / RHR / ISI） @done(26-11-21 21:53)
     ✔ レシピ本で解放する advancement（シュルカーボックスを手に入れたとき） @done(26-11-21 21:53)
+    ✔ 満杯の表示（設計書 4.1.2、決定 #38）：設計書を更新する @done(26-11-22 08:55)
+    ✔ 詰まり具合のバー（isBarVisible / getBarWidth / getBarColor。バンドルと同じ色） @done(26-11-22 08:55)
+    ✔ item model の条件 ak_shulker_picker:full をクライアントで登録し、満杯のアイコン shulker_picker_full に切り替える @done(26-11-22 08:55)
+    ✔ PickerData の詰まり具合と満杯の判定の単体テスト、アイコンとバーのクライアント GameTest @done(26-11-22 08:55)
+    ☐ 実際にプレイして、自動収納で満杯になったときにアイコンとバーが切り替わることを確かめる
 
   登録と解除:
     ✔ PickerRegistration.canRegister（シュルカーのタグ、未登録、ルートテーブルなし、ロックなし、中身にピッカーなし） @done(26-11-21 21:53)

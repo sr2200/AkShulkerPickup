@@ -7,6 +7,7 @@ import com.akf.shulkerpicker.menu.PickerMenuData;
 import com.akf.shulkerpicker.menu.PickerMenus;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.SlotAccess;
@@ -24,6 +25,11 @@ import net.minecraft.world.level.Level;
  * ツールチップはクライアント側の PickerTooltip で作る（client のコードを参照しないため）。
  */
 public class ShulkerPickerItem extends Item {
+	/** バンドルの満杯のバーの色（設計書 4.1.2）。 */
+	private static final int FULL_BAR_COLOR = ARGB.colorFromFloat(1.0F, 1.0F, 0.33F, 0.33F);
+	/** バンドルのバーの色。 */
+	private static final int BAR_COLOR = ARGB.colorFromFloat(1.0F, 0.44F, 0.53F, 1.0F);
+
 	public ShulkerPickerItem(Properties properties) {
 		super(properties);
 	}
@@ -35,6 +41,28 @@ public class ShulkerPickerItem extends Item {
 	@Override
 	public boolean canFitInsideContainerItems() {
 		return false;
+	}
+
+	// ---- 詰まり具合のバー（設計書 4.1.2。バンドルと同じ） ----
+
+	@Override
+	public boolean isBarVisible(ItemStack picker) {
+		return PickerData.hasAnyContents(picker);
+	}
+
+	@Override
+	public int getBarWidth(ItemStack picker) {
+		if (PickerData.isFull(picker)) {
+			return MAX_BAR_WIDTH;
+		}
+		// 満杯でないときは、丸めで満杯と同じ幅にならないようにする
+		int width = 1 + (int) Math.floor(PickerData.fillLevel(picker) * (MAX_BAR_WIDTH - 1));
+		return Math.min(width, MAX_BAR_WIDTH - 1);
+	}
+
+	@Override
+	public int getBarColor(ItemStack picker) {
+		return PickerData.isFull(picker) ? FULL_BAR_COLOR : BAR_COLOR;
 	}
 
 	// ---- ワールドでの操作（W3・W5。ブロックでの W1・W2・W4 は PickerBlockInteraction） ----

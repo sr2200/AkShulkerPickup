@@ -12,8 +12,16 @@
 				"model": "ak_shulker_picker:item/shulker_picker_paused"
 			},
 			"on_false": {
-				"type": "minecraft:model",
-				"model": "ak_shulker_picker:item/shulker_picker_active"
+				"type": "minecraft:condition",
+				"property": "ak_shulker_picker:full",
+				"on_true": {
+					"type": "minecraft:model",
+					"model": "ak_shulker_picker:item/shulker_picker_full"
+				},
+				"on_false": {
+					"type": "minecraft:model",
+					"model": "ak_shulker_picker:item/shulker_picker_active"
+				}
 			}
 		},
 		"on_false": {

@@ -98,4 +98,41 @@ public final class PickerData {
 	public static int usedSlots(ItemStack shulker) {
 		return (int) getContents(shulker).stream().filter(s -> !s.isEmpty()).count();
 	}
+
+	// ---- 詰まり具合（設計書 4.1.2） ----
+
+	/** 登録シュルカーの詰まり具合（0〜1）。未登録なら 0。 */
+	public static double fillLevel(ItemStack picker) {
+		return isRegistered(picker) ? fillLevel(getContents(getStored(picker))) : 0;
+	}
+
+	/** 登録シュルカーの中身が1個以上あるか。未登録なら false。 */
+	public static boolean hasAnyContents(ItemStack picker) {
+		return isRegistered(picker) && getContents(getStored(picker)).stream().anyMatch(s -> !s.isEmpty());
+	}
+
+	/** 登録シュルカーが満杯か。未登録なら false。 */
+	public static boolean isFull(ItemStack picker) {
+		return isRegistered(picker) && isFull(getContents(getStored(picker)));
+	}
+
+	/**
+	 * 中身の詰まり具合（0〜1）。各スロットの「個数 / 最大スタック数」の合計を 27 で割る（バンドルの重さと同じ考え方）。
+	 * 丸めがあるので、満杯の判定には isFull を使う。
+	 */
+	public static double fillLevel(List<ItemStack> contents) {
+		double total = 0;
+		for (ItemStack stack : contents) {
+			if (!stack.isEmpty()) {
+				total += Math.min(1.0, (double) stack.getCount() / stack.getMaxStackSize());
+			}
+		}
+		return total / SHULKER_SIZE;
+	}
+
+	/** 満杯か。27スロットすべてに最大スタック数まで入っていて、どのアイテムももう入らない。 */
+	public static boolean isFull(List<ItemStack> contents) {
+		return contents.size() >= SHULKER_SIZE
+				&& contents.stream().allMatch(s -> !s.isEmpty() && s.getCount() >= s.getMaxStackSize());
+	}
 }
