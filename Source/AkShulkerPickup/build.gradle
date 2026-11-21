@@ -54,6 +54,18 @@ loom {
 	}
 }
 
+// GameTest 用のソースセット src/gametest（設計書 10章）
+// ./gradlew runClientGameTest → クライアントを起動して画面の文字を確かめ、スクリーンショットを残す
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'ak_shulker_picker_gametest'
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"

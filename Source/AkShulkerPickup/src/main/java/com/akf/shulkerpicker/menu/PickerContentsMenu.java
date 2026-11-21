@@ -22,9 +22,12 @@ public class PickerContentsMenu extends PickerMenuBase {
 
 	public static final int BUTTON_BACK = 0;
 
-	// 画面の配置（バニラのシュルカーボックスと同じ。背景テクスチャ picker_contents.png と合わせる）
-	public static final int IMAGE_WIDTH = 176;
-	public static final int IMAGE_HEIGHT = 166;
+	// 画面の配置（設計書 4.7。背景テクスチャ picker_contents.png と tools/gen_gui_textures.py に合わせる）
+	public static final int IMAGE_WIDTH = ShulkerPickerMenu.IMAGE_WIDTH;
+	public static final int IMAGE_HEIGHT = 179;
+	public static final int MARGIN_X = ShulkerPickerMenu.MARGIN_X;
+	public static final int CONTENTS_Y = 27;
+	public static final int INVENTORY_Y = 97;
 
 	private final ListeningContainer contents = new ListeningContainer(PickerData.SHULKER_SIZE);
 
@@ -38,10 +41,10 @@ public class PickerContentsMenu extends PickerMenuBase {
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
 				// バニラのシュルカーと同じく、シュルカーに入れられないものは置けない
-				addSlot(new ShulkerBoxSlot(contents, col + row * 9, 8 + col * 18, 18 + row * 18));
+				addSlot(new ShulkerBoxSlot(contents, col + row * 9, MARGIN_X + col * 18, CONTENTS_Y + row * 18));
 			}
 		}
-		addPlayerInventory(8, 84);
+		addPlayerInventory(MARGIN_X, INVENTORY_Y);
 
 		contents.setListener(this::writeBack);
 	}

@@ -1,0 +1,16 @@
+{
+	"schemaVersion": 1,
+	"id": "ak_shulker_picker_gametest",
+	"version": "1.0.0",
+	"name": "Ak Shulker Picker GameTest",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.akf.shulkerpicker.gametest.ScreenTextClientGameTest"
+		]
+	},
+	"depends": {
+		"ak_shulker_picker": "*",
+		"fabric-client-gametest-api-v1": "*"
+	}
+}

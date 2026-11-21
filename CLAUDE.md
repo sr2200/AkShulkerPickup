@@ -27,7 +27,8 @@ Ak Shulker Picker（Mod ID: `ak_shulker_picker`）の開発ガイド。仕様の
 ./gradlew build -Prelease  # リリースビルド（マイナーを上げてパッチを 0 に：0.0.2 → 0.1.0）
 ./gradlew runClient      # クライアントを起動
 ./gradlew runServer      # 専用サーバーを起動
-./gradlew runGametest    # GameTest を実行
+./gradlew runClientGameTest  # クライアント GameTest（画面の文字の確認。スクリーンショットは build/run/clientGameTest/screenshots）
+python tools/gen_gui_textures.py  # GUI テクスチャを作り直す
 ```
 
 バージョンは `Source/AkShulkerPickup/version.properties` に記録する（設計書 7.6）。`gradle.properties` に `version` は書かない。試しにビルドしただけで番号を進めたくないときは、`version.properties` を元に戻す。
@@ -44,6 +45,7 @@ Ak Shulker Picker（Mod ID: `ak_shulker_picker`）の開発ガイド。仕様の
 - アイテムの複製と消失を防ぐ。登録では、ブロックエンティティの中身を空にしてからブロックを消す。ピッカーは（未登録でも）シュルカーやバンドルに入れられないようにし、中身にピッカーがあるシュルカーは登録しない（設計書 5.3）。
 - `stored_shulker` の値はバニラの `ItemStackTemplate`（変更できない record）にする。`ItemStack` をそのままコンポーネントの値にしない。
 - 26.3 では `ClickType` が `ContainerInput` に改名されている。
+- GUI の配置を変えたら、`ShulkerPickerMenu` / `PickerContentsMenu` の定数と `tools/gen_gui_textures.py` の定数をそろえ、テクスチャを作り直す。画面の右上（他の Mod がボタンを置きやすい場所）にはボタンや表示を置かない（設計書 4.6）。
 - 表示する文字列はすべて翻訳キーにし、`en_us.json` と `ja_jp.json` の両方に追加する。キーはバニラと同じ形 `<種類>.ak_shulker_picker.<名前>`（例：`message.ak_shulker_picker.registered`）。種類の一覧は設計書 7.5。
 
 ## 作業の進め方

@@ -1,5 +1,10 @@
 package com.akf.shulkerpicker.client.screen;
 
+import static com.akf.shulkerpicker.client.screen.ScreenText.HINT_COLOR;
+import static com.akf.shulkerpicker.client.screen.ScreenText.TEXT_COLOR;
+import static com.akf.shulkerpicker.client.screen.ScreenText.fit;
+import static com.akf.shulkerpicker.client.screen.ScreenText.tr;
+
 import com.akf.shulkerpicker.AkShulkerPicker;
 import com.akf.shulkerpicker.logic.PickerData;
 import com.akf.shulkerpicker.menu.ShulkerPickerMenu;
@@ -13,18 +18,37 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
-/** 設定画面（設計書 4.6）。 */
+/**
+ * 設定画面（設計書 4.6）。
+ * 画面の右上は他の Mod のボタンが置かれやすいので使わない。ボタンは登録スロットの下の行にまとめる。
+ */
 public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMenu> {
 	private static final Identifier TEXTURE = AkShulkerPicker.id("textures/gui/container/shulker_picker.png");
-	private static final int TEXT_COLOR = 0xFF404040;
-	private static final int STATUS_X = 52;
-	private static final int STATUS_WIDTH = 74;
+
+	// 配置（画面の左上からの位置）。ラベルの幅はクライアント GameTest で確かめる（設計書 10章）
+	public static final int MARGIN_X = ShulkerPickerMenu.MARGIN_X;
+	/** タイトル、フィルター、インベントリのラベルに使える幅。 */
+	public static final int LABEL_WIDTH = ShulkerPickerMenu.IMAGE_WIDTH - MARGIN_X * 2;
+	/** 登録スロットの右の状態表示。 */
+	public static final int STATUS_X = MARGIN_X + 32;
+	public static final int STATUS_WIDTH = ShulkerPickerMenu.IMAGE_WIDTH - MARGIN_X - STATUS_X;
+	public static final int STATUS_LINE1_Y = 22;
+	public static final int STATUS_LINE2_Y = 34;
+	/** ボタンの行（登録スロットの下）。 */
+	public static final int BUTTON_Y = 50;
+	public static final int BUTTON_HEIGHT = 20;
+	public static final int BUTTON_GAP = 4;
+	public static final int CONTENTS_BUTTON_WIDTH = 62;
+	public static final int TOGGLE_BUTTON_WIDTH = LABEL_WIDTH - BUTTON_GAP - CONTENTS_BUTTON_WIDTH;
 
 	private Button toggleButton;
 	private Button contentsButton;
 
 	public ShulkerPickerScreen(ShulkerPickerMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, ShulkerPickerMenu.IMAGE_WIDTH, ShulkerPickerMenu.IMAGE_HEIGHT);
+		this.titleLabelX = MARGIN_X;
+		this.titleLabelY = 7;
+		this.inventoryLabelX = MARGIN_X;
 		this.inventoryLabelY = ShulkerPickerMenu.INVENTORY_Y - 11;
 	}
 
@@ -32,9 +56,10 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	protected void init() {
 		super.init();
 		toggleButton = addRenderableWidget(Button.builder(toggleText(), button -> press(ShulkerPickerMenu.BUTTON_TOGGLE))
-				.bounds(leftPos + 136, topPos + 3, 34, 14).build());
+				.bounds(leftPos + MARGIN_X, topPos + BUTTON_Y, TOGGLE_BUTTON_WIDTH, BUTTON_HEIGHT).build());
 		contentsButton = addRenderableWidget(Button.builder(tr("button", "contents"), button -> press(ShulkerPickerMenu.BUTTON_CONTENTS))
-				.bounds(leftPos + 128, topPos + 18, 42, 20).build());
+				.bounds(leftPos + MARGIN_X + TOGGLE_BUTTON_WIDTH + BUTTON_GAP, topPos + BUTTON_Y, CONTENTS_BUTTON_WIDTH, BUTTON_HEIGHT)
+				.build());
 		updateButtons();
 	}
 
@@ -60,10 +85,10 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	}
 
 	private Component toggleText() {
-		boolean paused = PickerData.isPaused(menu.currentPicker());
-		return paused
+		Component state = PickerData.isPaused(menu.currentPicker())
 				? tr("button", "off").withStyle(ChatFormatting.GRAY)
 				: tr("button", "on").withStyle(ChatFormatting.GREEN);
+		return tr("button", "toggle", state);
 	}
 
 	@Override
@@ -74,29 +99,25 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-		super.extractLabels(graphics, mouseX, mouseY);
-
-		graphics.text(font, tr("container", "register"), 8, ShulkerPickerMenu.REGISTER_Y + 4, TEXT_COLOR, false);
+		// タイトルとインベントリのラベルも幅に収めるため、super は呼ばずにここで描く
+		graphics.text(font, fit(font, title.getString(), LABEL_WIDTH), titleLabelX, titleLabelY, TEXT_COLOR, false);
+		graphics.text(font, fit(font, playerInventoryTitle.getString(), LABEL_WIDTH), inventoryLabelX, inventoryLabelY, TEXT_COLOR, false);
 
 		ItemStack shulker = menu.getSlot(ShulkerPickerMenu.REGISTER_SLOT).getItem();
 		if (shulker.isEmpty()) {
-			graphics.text(font, fit(tr("container", "not_registered").getString()), STATUS_X, ShulkerPickerMenu.REGISTER_Y + 4, 0xFF808080, false);
+			status(graphics, tr("container", "not_registered").getString(), STATUS_LINE1_Y, TEXT_COLOR);
+			status(graphics, tr("container", "register_hint").getString(), STATUS_LINE2_Y, HINT_COLOR);
 		} else {
-			graphics.text(font, fit(shulker.getHoverName().getString()), STATUS_X, ShulkerPickerMenu.REGISTER_Y - 1, TEXT_COLOR, false);
-			graphics.text(font, PickerData.usedSlots(shulker) + " / " + PickerData.SHULKER_SIZE, STATUS_X, ShulkerPickerMenu.REGISTER_Y + 9, TEXT_COLOR, false);
+			status(graphics, shulker.getHoverName().getString(), STATUS_LINE1_Y, TEXT_COLOR);
+			status(graphics, tr("container", "slots_used", PickerData.usedSlots(shulker), PickerData.SHULKER_SIZE).getString(),
+					STATUS_LINE2_Y, TEXT_COLOR);
 		}
 
-		graphics.text(font, tr("container", "filter_hint"), 8, ShulkerPickerMenu.FILTER_Y - 11, TEXT_COLOR, false);
+		graphics.text(font, fit(font, tr("container", "filter_hint").getString(), LABEL_WIDTH),
+				MARGIN_X, ShulkerPickerMenu.FILTER_Y - 11, TEXT_COLOR, false);
 	}
 
-	private String fit(String text) {
-		if (font.width(text) <= STATUS_WIDTH) {
-			return text;
-		}
-		return font.plainSubstrByWidth(text, STATUS_WIDTH - font.width("…")) + "…";
-	}
-
-	private static net.minecraft.network.chat.MutableComponent tr(String kind, String name) {
-		return Component.translatable(kind + "." + AkShulkerPicker.MOD_ID + "." + name);
+	private void status(GuiGraphicsExtractor graphics, String text, int y, int color) {
+		graphics.text(font, fit(font, text, STATUS_WIDTH), STATUS_X, y, color, false);
 	}
 }

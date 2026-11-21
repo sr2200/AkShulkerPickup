@@ -67,6 +67,8 @@ Ak Shulker Picker:
     ✔ clickMenuButton（0：オン／オフ、1：中身画面を開く） @done(26-11-21 21:53)
     ✔ 変わるたびにコンポーネントへ保存する @done(26-11-21 21:53)
     ✔ ShulkerPickerScreen（ボタン、状態表示、「空ならすべて収納」の説明）と GUI テクスチャ @done(26-11-21 21:53)
+    ✔ 画面を 194 幅に広げ、右上のボタンを移す（設定画面は登録スロットの下の行、中身画面はタイトルの左。決定 #36） @done(26-11-22 08:05)
+    ✔ GUI テクスチャを作るスクリプト（tools/gen_gui_textures.py） @done(26-11-22 08:05)
 
   中身画面:
     ✔ PickerContentsMenu（27スロット、ShulkerBoxSlot と同じルール、変わるたびに CONTAINER へ書き戻す） @done(26-11-21 21:53)
@@ -87,7 +89,10 @@ Ak Shulker Picker:
     ✔ ja_jp.json @done(26-11-21 21:53)
 
   テスト:
-    ☐ GameTest の実行環境を作る（Loom に runGametest タスクが無い。fabricApi の設定を足す）
+    ✔ クライアント GameTest の実行環境（fabricApi.configureTests、src/gametest、./gradlew runClientGameTest） @done(26-11-22 08:05)
+    ✔ クライアント GameTest：英語と日本語で画面の文字が収まること、右上にボタンが無いこと、スクリーンショット（決定 #37） @done(26-11-22 08:05)
+    ✔ 翻訳ファイルの単体テスト（キー、形、引数が英語と日本語でそろっている） @done(26-11-22 08:05)
+    ☐ サーバー側の GameTest を有効にする（configureTests の enableGameTests）
     ✔ PickerFilter と AutoCollector の単体テスト（空フィルター、一時停止、画面を開いているときの除外を含む） @done(26-11-21 21:53)
     ☐ GameTest（ブロックからの登録、W4 の設置、W5 の返却、自動収納、満杯のとき）
     ☐ 手動：バンドル式の操作 B1〜B5
