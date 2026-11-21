@@ -1,0 +1,32 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"has_shulker_box": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "#minecraft:shulker_boxes"
+					}
+				]
+			}
+		},
+		"has_the_recipe": {
+			"trigger": "minecraft:recipe_unlocked",
+			"conditions": {
+				"recipes": "ak_shulker_picker:shulker_picker"
+			}
+		}
+	},
+	"requirements": [
+		[
+			"has_shulker_box",
+			"has_the_recipe"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"ak_shulker_picker:shulker_picker"
+		]
+	}
+}

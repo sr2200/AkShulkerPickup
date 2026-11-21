@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "ak_shulker_picker",
+	"version": "${version}",
+	"name": "Ak Shulker Picker",
+	"description": "Picked-up items go straight into the shulker box registered to your Shulker Picker.",
+	"authors": [
+		"akf"
+	],
+	"contact": {},
+	"license": "All-Rights-Reserved",
+	"icon": "assets/ak_shulker_picker/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.akf.shulkerpicker.AkShulkerPicker"
+		],
+		"client": [
+			"com.akf.shulkerpicker.client.AkShulkerPickerClient"
+		],
+		"modmenu": [
+			"com.akf.shulkerpicker.client.compat.modmenu.ModMenuIntegration"
+		]
+	},
+	"mixins": [
+		"ak_shulker_picker.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": ">=0.166.2"
+	},
+	"suggests": {
+		"modmenu": "*",
+		"yet_another_config_lib_v3": "*"
+	}
+}

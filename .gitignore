@@ -1,0 +1,55 @@
+# Gradle
+.gradle/
+**/.gradle/
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+
+# Loom / Minecraft 実行時ファイル
+run/
+**/run/
+.fabric/
+**/.fabric/
+.mixin.out/
+**/src/generated/*
+*.log
+*.log.gz
+
+# Java（クラッシュログ、ヒープダンプ、プロファイル。hs_err_*.log と replay_*.log は *.log に含まれる）
+*.hprof
+*.jfr
+
+# Build artifacts
+bin/
+out/
+classes/
+jars/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+.factorypath
+
+# Eclipse
+.classpath
+.project
+.settings/
+.metadata
+.checkstyle
+*.launch
+
+# VSCode
+.vscode/
+
+# Claude Code（ローカル設定）
+.claude/settings.local.json
+
+# OS
+*.DS_Store
+Thumbs.db
+desktop.ini
+*.db
+$RECYCLE.BIN/

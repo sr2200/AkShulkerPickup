@@ -1,0 +1,101 @@
+Ak Shulker Picker:
+
+  設計:
+    ✔ 設計書を作る（Docs/設計書.md） @done(26-11-21 20:40)
+    ✔ 未決事項（設計書 11章）をユーザーと決める @done(26-11-21 21:30)
+    ✔ 設計の抜けを洗い出して決める（設計書 11.1 の #13〜#31） @done(26-11-21 21:22)
+    ✔ 26.3 の API と照合して設計を直す（設計書 0.4、決定 #33・#34） @done(26-11-21 22:00)
+      ✔ #1 登録方法 → 3つすべて（ブロック右クリック / バンドル式 / 設定画面の登録スロット） @done(26-11-21 21:30)
+      ✔ #2 返却先 → ブロックの面なら設置、空中ならインベントリ @done(26-11-21 21:30)
+      ✔ #3 フィルターが空 → すべて収納（設定項目なし） @done(26-11-21 21:30)
+      ✔ #4 照合 → 種類のみ。設定 matchComponents で厳密に @done(26-11-21 21:30)
+      ✔ #5 レシピ → ISI / RHR / ISI @done(26-11-21 21:30)
+      ✔ #6 中身画面を追加する @done(26-11-21 21:30)
+      ✔ #7 設定画面のボタンでピッカーごとにオン／オフ @done(26-11-21 21:30)
+      ✔ #9 パッケージ com.akf.shulkerpicker / グループ com.akf @done(26-11-21 21:30)
+
+  環境構築:
+    ✔ fabric-example-mod の雛形を Source/AkShulkerPickup に置く @done(26-11-21 21:00)
+    ✔ バージョン番号の自動化（build でパッチ、build -Prelease でマイナー。version.properties） @done(26-11-21 21:25)
+    ✔ 雛形の名前を書き換える：modid → ak_shulker_picker、com.example → com.akf.shulkerpicker、ExampleMod → AkShulkerPicker、rootProject.name → ak_shulker_picker、group → com.akf @done(26-11-21 21:53)
+    ✔ fabric.mod.json の name / description / authors / contact / license / icon を書き換える @done(26-11-21 21:53)
+    ✔ サンプルの Mixin（ExampleMixin, ExampleClientMixin）と、クライアント用の Mixin 設定（modid.client.mixins.json）を消す @done(26-11-21 21:53)
+    ✔ Mod Menu と YACL の 26.3 対応版を調べ、repositories と gradle.properties に書く（compileOnly / localRuntime） @done(26-11-21 21:53)
+    ✔ fabric.mod.json を書く（depends: fabric-api, minecraft, java / suggests: modmenu, yacl / entrypoints: main, client, modmenu） @done(26-11-21 21:53)
+    ☐ ./gradlew runClient で起動を確認する
+
+  アイテム:
+    ✔ ModDataComponents（stored_shulker, filter, paused）を登録する @done(26-11-21 21:53)
+    ✔ PickerData（コンポーネントの読み書きをまとめる） @done(26-11-21 21:53)
+    ✔ ShulkerPickerItem（スタック数 1）を登録し、クリエイティブタブに追加する @done(26-11-21 21:53)
+    ✔ canFitInsideContainerItems をいつも false にする（26.3 は ItemStack を受け取らないため。設計書 決定 #33） @done(26-11-21 21:53)
+    ✔ onDestroyed で登録シュルカーの中身を落とす（燃えたとき。設計書 9章） @done(26-11-21 21:53)
+    ✔ ツールチップ（登録状態、使用中スロット数、中身の上位5種類、オン／オフ、フィルター、注意書き） @done(26-11-21 21:53)
+    ✔ item model で3状態を切り替える（未登録 / 動作中 / 一時停止）。26.3 で has_component が使えるか確認する @done(26-11-21 21:53)
+    ✔ テクスチャを3種類作る @done(26-11-21 21:53)
+    ✔ レシピの JSON（ISI / RHR / ISI） @done(26-11-21 21:53)
+    ✔ レシピ本で解放する advancement（シュルカーボックスを手に入れたとき） @done(26-11-21 21:53)
+
+  登録と解除:
+    ✔ PickerRegistration.canRegister（シュルカーのタグ、未登録、ルートテーブルなし、ロックなし、中身にピッカーなし） @done(26-11-21 21:53)
+    ✔ W1：UseBlockCallback でシュルカーブロックを右クリックしたら登録する @done(26-11-21 21:53)
+    ✔ ブロックエンティティの中身、名前、ロックを ItemStack に移す（collectComponents） @done(26-11-21 21:53)
+    ✔ 中身を空にしてからブロックを消す（複製を防ぐ） @done(26-11-21 21:53)
+    ✔ ブロックのときだけの拒否条件（開いている、壊す権限がない） @done(26-11-21 21:53)
+    ✔ W2：登録済みのときのメッセージ @done(26-11-21 21:53)
+    ✔ W4：ブロックの面を Shift+右クリックしたら設置する（BlockItem#place）。置けなければインベントリへ @done(26-11-21 21:53)
+    ✔ W5：空中を Shift+右クリックしたらインベントリへ戻す（満杯ならドロップ） @done(26-11-21 21:53)
+    ✔ B1〜B5：バンドル式の操作（overrideStackedOnOther / overrideOtherStackedOnMe） @done(26-11-21 21:53)
+    ✔ 効果音とメッセージ @done(26-11-21 21:53)
+
+  自動収納:
+    ✔ ItemEntityMixin（playerTouch の HEAD）。26.3 のソースで注入先を確認する @done(26-11-21 21:53)
+    ✔ PickerFilter（空ならすべて、種類で照合、設定でコンポーネントまで照合） @done(26-11-21 21:53)
+    ✔ AutoCollector（重ねる → 空きスロット、あふれた分を次のピッカーへ回す） @done(26-11-21 21:53)
+    ✔ 一時停止中のピッカーと、画面を開いているピッカーを飛ばす @done(26-11-21 21:53)
+    ✔ take()、統計、エンティティを消すか減らす @done(26-11-21 21:53)
+    ☐ 複数のピッカーとオフハンドでの動作を確認する
+
+  設定画面:
+    ✔ ExtendedMenuType と PickerMenuData（使った手とスロット番号） @done(26-11-21 21:53)
+    ✔ PickerMenuBase（スロットのロック、SWAP の入れ替え先の確認、stillValid は参照で比較、removed() でコンテナを返さない、開いているピッカーの判定） @done(26-11-21 21:53)
+    ✔ ShulkerPickerMenu（登録スロット、見本スロット ×9、プレイヤーインベントリ） @done(26-11-21 21:53)
+    ✔ RegisterSlot（シュルカーだけ、最大1個、置いたら登録、取り出したら解除） @done(26-11-21 21:53)
+    ✔ FilterSlot（コピーを置く、空にする、重複と禁止アイテムを弾く） @done(26-11-21 21:53)
+    ✔ LockedSlot（開くときに使ったピッカーのスロット） @done(26-11-21 21:53)
+    ✔ quickMoveStack（シュルカーは登録スロットへ、それ以外はフィルターへ） @done(26-11-21 21:53)
+    ✔ clickMenuButton（0：オン／オフ、1：中身画面を開く） @done(26-11-21 21:53)
+    ✔ 変わるたびにコンポーネントへ保存する @done(26-11-21 21:53)
+    ✔ ShulkerPickerScreen（ボタン、状態表示、「空ならすべて収納」の説明）と GUI テクスチャ @done(26-11-21 21:53)
+
+  中身画面:
+    ✔ PickerContentsMenu（27スロット、ShulkerBoxSlot と同じルール、変わるたびに CONTAINER へ書き戻す） @done(26-11-21 21:53)
+    ✔ clickMenuButton（0：設定画面へ戻る） @done(26-11-21 21:53)
+    ✔ PickerContentsScreen（独自テクスチャ picker_contents.png、タイトルはシュルカーの名前）と GUI テクスチャ @done(26-11-21 21:53)
+    ✔ 開く音と閉じる音 @done(26-11-21 21:53)
+
+  設定と連携:
+    ✔ ModConfig（Gson、config/ak_shulker_picker.json。enabled / matchComponents / showTooltipContents。壊れていたら既定値で動かし、上書きしない） @done(26-11-21 21:53)
+    ✔ /ak_shulker_picker reload コマンド（権限レベル 2） @done(26-11-21 21:53)
+    ✔ ServerConfigPayload（参加時と設定変更時に送る）と ClientServerConfig。ツールチップに「サーバー設定で無効」を出す @done(26-11-21 21:53)
+    ✔ ModMenuIntegration（YACL があるかを確認する） @done(26-11-21 21:53)
+    ✔ YaclConfigScreen @done(26-11-21 21:53)
+    ☐ 3通りで起動を確認する：両方なし / Mod Menu だけ / 両方あり
+
+  ローカライズ:
+    ✔ en_us.json @done(26-11-21 21:53)
+    ✔ ja_jp.json @done(26-11-21 21:53)
+
+  テスト:
+    ☐ GameTest の実行環境を作る（Loom に runGametest タスクが無い。fabricApi の設定を足す）
+    ✔ PickerFilter と AutoCollector の単体テスト（空フィルター、一時停止、画面を開いているときの除外を含む） @done(26-11-21 21:53)
+    ☐ GameTest（ブロックからの登録、W4 の設置、W5 の返却、自動収納、満杯のとき）
+    ☐ 手動：バンドル式の操作 B1〜B5
+    ☐ 手動：設定画面と中身画面の操作、画面を開いているあいだ自動収納が止まること
+    ☐ 手動：ワールドを読み込み直したあとも残ること
+    ☐ 専用サーバーで動作を確認する
+
+  リリース:
+    ☐ README.md を書く（機能、操作方法、レシピ、依存 Mod、Mod を外すとピッカーと中身が消えるという注意）
+    ✔ アイコン（assets/ak_shulker_picker/icon.png） @done(26-11-21 21:53)
+    ✔ ビルドした jar を確認する（Mod Menu と YACL が同梱されていないこと） @done(26-11-21 21:53)

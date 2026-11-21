@@ -1,0 +1,24 @@
+{
+	"model": {
+		"type": "minecraft:condition",
+		"property": "minecraft:has_component",
+		"component": "ak_shulker_picker:stored_shulker",
+		"on_true": {
+			"type": "minecraft:condition",
+			"property": "minecraft:has_component",
+			"component": "ak_shulker_picker:paused",
+			"on_true": {
+				"type": "minecraft:model",
+				"model": "ak_shulker_picker:item/shulker_picker_paused"
+			},
+			"on_false": {
+				"type": "minecraft:model",
+				"model": "ak_shulker_picker:item/shulker_picker_active"
+			}
+		},
+		"on_false": {
+			"type": "minecraft:model",
+			"model": "ak_shulker_picker:item/shulker_picker_empty"
+		}
+	}
+}

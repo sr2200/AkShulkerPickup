@@ -1,0 +1,52 @@
+# CLAUDE.md
+
+Ak Shulker Picker（Mod ID: `ak_shulker_picker`）の開発ガイド。仕様の正本は [Docs/設計書.md](Docs/設計書.md)。仕様を変えるときは、先に設計書を更新する。
+
+## リポジトリ構成
+
+| パス | 内容 |
+| --- | --- |
+| `Docs/` | 設計書 |
+| `Source/AkShulkerPickup/` | Mod の Gradle プロジェクト（fabric-example-mod の雛形。`src/main` と `src/client` に分かれている） |
+| `TODO.todo` | タスク管理（VSCode 拡張 Todo+ の形式） |
+
+## 環境
+
+- Minecraft 26.3 / Fabric Loader 0.20.1 以上 / Fabric API 0.166.2+26.3 以上 / Java 25 / Gradle 9.8.2 / Loom 1.19-SNAPSHOT
+- Loom は難読化なし版向け（プラグイン ID `net.fabricmc.fabric-loom`）。依存は `implementation` / `compileOnly` / `localRuntime` で書き、`modImplementation` などの `mod*` 系は使わない
+- 識別子は `Identifier`（`ResourceLocation` ではない）
+- Minecraft 26.x は難読化されていない。**名前は Mojang 公式名を使う**（Yarn の名前は使わない）。例：`ItemEntity`、`AbstractContainerMenu`、`DataComponents`、`InteractionResult`、`CreativeModeTab`
+- 任意の連携：Mod Menu、YACL v3（`compileOnly` と `localRuntime`。jar に同梱しない）
+
+## よく使うコマンド
+
+`Source/AkShulkerPickup/` で実行する。
+
+```text
+./gradlew build          # ビルドとテスト（成功するとパッチ番号が上がる：0.0.1 → 0.0.2）
+./gradlew build -Prelease  # リリースビルド（マイナーを上げてパッチを 0 に：0.0.2 → 0.1.0）
+./gradlew runClient      # クライアントを起動
+./gradlew runServer      # 専用サーバーを起動
+./gradlew runGametest    # GameTest を実行
+```
+
+バージョンは `Source/AkShulkerPickup/version.properties` に記録する（設計書 7.6）。`gradle.properties` に `version` は書かない。試しにビルドしただけで番号を進めたくないときは、`version.properties` を元に戻す。
+
+## 実装ルール
+
+- **設定は ItemStack のデータコンポーネントに保存する**（`stored_shulker` と `filter`）。ワールドごとのファイルや Data Attachment は使わない。
+- ItemStack とコンポーネントは変更できない値として扱う。書き換えたら `set` し直す。
+- ワールドでの操作（W1〜W6）と自動収納は**サーバー側だけ**で行う。クライアント側は `InteractionResult` を返すだけにする。メニューの中の操作（バンドル式の B1〜B5、登録スロット、見本スロット）はバニラのバンドルと同じく両側で同じ処理を動かし、サーバーの結果で確定する（設計書 4.2.2、8章）。
+- YACL のクラスを参照してよいのは `client/.../compat/yacl` パッケージの中だけ。Mod Menu のクラスは `compat/modmenu` の中だけ。どちらも無い環境で Mod が起動することを必ず確認する。
+- `ModConfig` は YACL に依存させない（Gson だけで読み書きする）。
+- クライアント専用のコードは `src/client` に置く。`src/main` から参照しない。
+- Mixin は最小限にする（今は `ItemEntityMixin` の1つだけ）。Fabric API にあるイベントで済むならそちらを使う。
+- アイテムの複製と消失を防ぐ。登録では、ブロックエンティティの中身を空にしてからブロックを消す。ピッカーは（未登録でも）シュルカーやバンドルに入れられないようにし、中身にピッカーがあるシュルカーは登録しない（設計書 5.3）。
+- `stored_shulker` の値はバニラの `ItemStackTemplate`（変更できない record）にする。`ItemStack` をそのままコンポーネントの値にしない。
+- 26.3 では `ClickType` が `ContainerInput` に改名されている。
+- 表示する文字列はすべて翻訳キーにし、`en_us.json` と `ja_jp.json` の両方に追加する。キーはバニラと同じ形 `<種類>.ak_shulker_picker.<名前>`（例：`message.ak_shulker_picker.registered`）。種類の一覧は設計書 7.5。
+
+## 作業の進め方
+
+- タスクは `TODO.todo` で管理する。終わったものは `✔` にし、`@done(YY-MM-DD HH:mm)` を付ける。
+- 仕様で迷ったら設計書 11章「未決事項・確認事項」を見る。そこに無ければユーザーに確認する。

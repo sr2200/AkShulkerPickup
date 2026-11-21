@@ -1,0 +1,140 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+// バージョン番号（設計書 7.6）
+// ./gradlew build           → パッチを上げる（0.0.1 → 0.0.2）
+// ./gradlew build -Prelease → マイナーを上げてパッチを 0 に戻す（0.0.2 → 0.1.0）
+// build 以外のタスクでは、version.properties の番号をそのまま使う。
+def versionFile = layout.projectDirectory.file('version.properties')
+def storedVersion = providers.fileContents(versionFile).asText.get()
+		.readLines()
+		.find { it.startsWith('version=') }
+		?.substring('version='.length())
+		?.trim()
+if (!(storedVersion ==~ /\d+\.\d+\.\d+/)) {
+	throw new GradleException("version.properties の version が不正です: ${storedVersion}")
+}
+def (int major, int minor, int patch) = storedVersion.tokenize('.').collect { it as int }
+def isBuild = gradle.startParameter.taskNames.any { it == 'build' || it.endsWith(':build') }
+def isRelease = providers.gradleProperty('release').isPresent()
+if (isBuild) {
+	if (isRelease) {
+		minor += 1
+		patch = 0
+	} else {
+		patch += 1
+	}
+}
+version = "${major}.${minor}.${patch}"
+logger.lifecycle("ak_shulker_picker のバージョン: ${version}${isBuild ? (isRelease ? '（リリースビルド）' : '（通常のビルド）') : ''}")
+
+repositories {
+	// 任意の連携 Mod（設計書 6章）
+	maven {
+		name = 'TerraformersMC'
+		url = 'https://maven.terraformersmc.com/releases/'
+		content { includeGroup 'com.terraformersmc' }
+	}
+	maven {
+		name = 'Xander Maven'
+		url = 'https://maven.isxander.dev/releases/'
+	}
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"ak_shulker_picker" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+dependencies {
+	// To change the versions see the gradle.properties file
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Fabric API. This is technically optional, but you probably want it anyway.
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// 任意の連携。コンパイルと開発時の起動にだけ使い、jar には同梱しない（設計書 6章）
+	clientCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	clientCompileOnly "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+	localRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
+	localRuntime "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+
+	// 単体テスト（設計書 10章）
+	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+	testImplementation "org.junit.jupiter:junit-jupiter:5.13.4"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+	useJUnitPlatform()
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+// build が成功したときだけ、新しい番号を version.properties に書き込む
+tasks.named('build') {
+	if (isBuild) {
+		def target = versionFile.asFile
+		def newVersion = version.toString()
+		doLast {
+			target.text = "version=${newVersion}\n"
+			logger.lifecycle("version.properties を ${newVersion} に更新しました")
+		}
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
+	// if it is present.
+	// If you remove this line, sources will not be generated.
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_$projectName"}
+	}
+}
+
+// configure the maven publication
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+
+	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
+	repositories {
+		// Add repositories to publish to here.
+		// Notice: This block does NOT have the same function as the block in the top level.
+		// The repositories here will be used for publishing your artifact, not for
+		// retrieving dependencies.
+	}
+}

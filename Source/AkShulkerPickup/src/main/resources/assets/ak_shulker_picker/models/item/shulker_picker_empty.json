@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "ak_shulker_picker:item/shulker_picker_empty"
+	}
+}
