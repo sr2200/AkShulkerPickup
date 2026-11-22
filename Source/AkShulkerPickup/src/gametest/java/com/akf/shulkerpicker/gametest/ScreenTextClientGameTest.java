@@ -5,6 +5,7 @@ import com.akf.shulkerpicker.config.ModConfig;
 import com.akf.shulkerpicker.client.screen.ItemListPanel;
 import com.akf.shulkerpicker.client.screen.ItemListScreen;
 import com.akf.shulkerpicker.client.screen.PickerContentsScreen;
+import com.akf.shulkerpicker.client.screen.SearchText;
 import com.akf.shulkerpicker.client.screen.ShulkerPickerScreen;
 import com.akf.shulkerpicker.logic.PickerData;
 import com.akf.shulkerpicker.menu.PickerContentsMenu;
@@ -14,6 +15,7 @@ import com.akf.shulkerpicker.menu.ShulkerPickerMenu;
 import com.akf.shulkerpicker.registry.ModItems;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -65,6 +67,7 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 				runScenarios(context, singleplayer, lang);
 			}
 			closeScreen(context, singleplayer);
+			checkSearchText();
 		} finally {
 			ModConfig.setItemListBeside(originalBeside);
 			ModConfig.save();
@@ -137,6 +140,17 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 		search(context, "zzzz_no_such_item");
 		checkItemList(context, lang + "/item_list_empty", false);
 		context.takeScreenshot(lang + "_9_item_list_empty");
+
+		// 9b. 日本語入力：ひらがなと半角カナでも、カタカナの名前が見つかる（設計書 4.6.5）
+		if (lang.equals("ja_jp")) {
+			search(context, "だいやもんど");
+			checkShows(context, lang + "/item_list_hiragana", Items.DIAMOND_SWORD);
+			context.takeScreenshot(lang + "_9b_item_list_hiragana");
+			search(context, "ﾀﾞｲﾔﾓﾝﾄﾞ");
+			checkShows(context, lang + "/item_list_halfwidth_kana", Items.DIAMOND_SWORD);
+			search(context, "ＤＩＡＭＯＮＤ_ＳＷＯＲＤ");
+			checkShows(context, lang + "/item_list_fullwidth_id", Items.DIAMOND_SWORD);
+		}
 
 		// 10. ボタンで「横に表示」に切り替える。選んでも開いたまま、入れる先が次の空きに進む
 		context.runOnClient(client -> ((ItemListScreen) client.gui.screen()).switchLayout());
@@ -305,6 +319,42 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 					+ ItemListPanel.GRID_Y + 8;
 			if (!panel.mouseClicked(x, y, 0)) {
 				problems.add("一覧の最初のアイテムをクリックできない");
+			}
+		});
+	}
+
+	private void checkShows(ClientGameTestContext context, String where, Item expected) {
+		boolean shown = context.computeOnClient(client -> {
+			ItemListPanel panel = panel(client.gui.screen());
+			if (panel == null) {
+				return false;
+			}
+			for (int i = 0; i < panel.shownCount(); i++) {
+				if (panel.shownItem(i).is(expected)) {
+					return true;
+				}
+			}
+			return false;
+		});
+		if (!shown) {
+			problems.add(where + ": 検索しても " + expected + " が出ない");
+		}
+	}
+
+	/** 検索の文字のそろえ方（ひらがなとカタカナ、全角と半角、大文字と小文字）。 */
+	private void checkSearchText() {
+		Map<String, String> cases = Map.of(
+				"だいやもんど", "ダイヤモンド",
+				"ﾀﾞｲﾔﾓﾝﾄﾞ", "ダイヤモンド",
+				"ゔぁ", "ヴァ",
+				"ＤＩＡＭＯＮＤ", "diamond",
+				"Stone", "stone",
+				// 名前の側も同じようにそろえるので、ひらがなの「の」もカタカナになる（漢字はそのまま）
+				"ダイヤモンドの剣", "ダイヤモンドノ剣");
+		cases.forEach((input, expected) -> {
+			String actual = SearchText.normalize(input);
+			if (!actual.equals(expected)) {
+				problems.add("SearchText.normalize(\"" + input + "\") が \"" + expected + "\" ではない（\"" + actual + "\"）");
 			}
 		});
 	}

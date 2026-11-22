@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
@@ -185,7 +184,7 @@ public final class ItemListPanel {
 			}
 			ItemStack stack = new ItemStack(item);
 			if (PickerFilter.canBeSample(stack)) {
-				entries.add(new Entry(stack, stack.getHoverName().getString().toLowerCase(Locale.ROOT),
+				entries.add(new Entry(stack, SearchText.normalize(stack.getHoverName().getString()),
 						BuiltInRegistries.ITEM.getKey(item).toString()));
 			}
 		}
@@ -193,7 +192,7 @@ public final class ItemListPanel {
 	}
 
 	private void setQuery(String text) {
-		String q = text.trim().toLowerCase(Locale.ROOT);
+		String q = SearchText.normalize(text).trim();
 		if (q.equals(query)) {
 			return;
 		}
