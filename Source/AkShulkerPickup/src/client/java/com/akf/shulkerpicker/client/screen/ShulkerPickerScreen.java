@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -31,7 +32,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * 設定画面（設計書 4.6）。
- * 画面の右上は他の Mod のボタンが置かれやすいので使わない。ボタンは登録スロットの下の行にまとめる。
+ * 画面の右上は他の Mod のボタンが置かれやすいので使わない。ボタンは登録スロットの下の2行にまとめる。
  * 空のカーソルで見本スロットをクリックするとアイテム一覧を開く（設計書 4.6.5）。一覧は別画面か、この画面の左に出す。
  */
 public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMenu> {
@@ -46,12 +47,14 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	public static final int STATUS_WIDTH = ShulkerPickerMenu.IMAGE_WIDTH - MARGIN_X - STATUS_X;
 	public static final int STATUS_LINE1_Y = 22;
 	public static final int STATUS_LINE2_Y = 34;
-	/** ボタンの行（登録スロットの下）。 */
+	/** ボタンの行（登録スロットの下の2行）。 */
 	public static final int BUTTON_Y = 50;
+	public static final int SWAP_BUTTON_Y = 74;
 	public static final int BUTTON_HEIGHT = 20;
 	public static final int BUTTON_GAP = 4;
 	public static final int CONTENTS_BUTTON_WIDTH = 62;
 	public static final int TOGGLE_BUTTON_WIDTH = LABEL_WIDTH - BUTTON_GAP - CONTENTS_BUTTON_WIDTH;
+	public static final int SWAP_BUTTON_WIDTH = LABEL_WIDTH;
 	/** 横に出したアイテム一覧と設定画面のすき間。 */
 	public static final int BESIDE_GAP = 2;
 	public static final int BESIDE_TOTAL_WIDTH = ItemListPanel.WIDTH + BESIDE_GAP + ShulkerPickerMenu.IMAGE_WIDTH;
@@ -60,6 +63,7 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 
 	private Button toggleButton;
 	private Button contentsButton;
+	private Button swapButton;
 	/** 横に出しているアイテム一覧。閉じていれば null。 */
 	private @Nullable ItemListPanel besidePanel;
 	/** 一覧で選んだアイテムを入れる見本スロット（0〜8）。 */
@@ -96,6 +100,9 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 		contentsButton = addRenderableWidget(Button.builder(tr("button", "contents"), button -> press(ShulkerPickerMenu.BUTTON_CONTENTS))
 				.bounds(leftPos + MARGIN_X + TOGGLE_BUTTON_WIDTH + BUTTON_GAP, topPos + BUTTON_Y, CONTENTS_BUTTON_WIDTH, BUTTON_HEIGHT)
 				.build());
+		swapButton = addRenderableWidget(Button.builder(swapText(), button -> press(ShulkerPickerMenu.BUTTON_SWAP))
+				.tooltip(Tooltip.create(tr("button", "swap.tooltip")))
+				.bounds(leftPos + MARGIN_X, topPos + SWAP_BUTTON_Y, SWAP_BUTTON_WIDTH, BUTTON_HEIGHT).build());
 		updateButtons();
 	}
 
@@ -281,13 +288,21 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 		if (contentsButton != null) {
 			contentsButton.active = menu.hasRegistered();
 		}
+		if (swapButton != null) {
+			swapButton.setMessage(swapText());
+		}
 	}
 
 	private Component toggleText() {
-		Component state = PickerData.isPaused(menu.currentPicker())
-				? tr("button", "off").withStyle(ChatFormatting.GRAY)
-				: tr("button", "on").withStyle(ChatFormatting.GREEN);
-		return tr("button", "toggle", state);
+		return tr("button", "toggle", onOff(!PickerData.isPaused(menu.currentPicker())));
+	}
+
+	private Component swapText() {
+		return tr("button", "swap", onOff(PickerData.swapsFull(menu.currentPicker())));
+	}
+
+	private static Component onOff(boolean on) {
+		return on ? tr("button", "on").withStyle(ChatFormatting.GREEN) : tr("button", "off").withStyle(ChatFormatting.GRAY);
 	}
 
 	@Override

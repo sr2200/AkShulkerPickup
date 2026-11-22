@@ -25,18 +25,19 @@ public class ShulkerPickerMenu extends PickerMenuBase {
 
 	public static final int BUTTON_TOGGLE = 0;
 	public static final int BUTTON_CONTENTS = 1;
+	public static final int BUTTON_SWAP = 2;
 
 	// 画面の配置（設計書 4.6。背景テクスチャ shulker_picker.png と tools/gen_gui_textures.py に合わせる）
 	public static final int IMAGE_WIDTH = 194;
-	public static final int IMAGE_HEIGHT = 204;
+	public static final int IMAGE_HEIGHT = 228;
 	/** スロットの列とラベルの左端。9 列のスロット（162）を中央に置く。 */
 	public static final int MARGIN_X = (IMAGE_WIDTH - 9 * 18) / 2;
 	public static final int REGISTER_X = MARGIN_X + 5;
 	public static final int REGISTER_Y = 24;
 	public static final int FILTER_X = MARGIN_X;
-	public static final int FILTER_Y = 88;
+	public static final int FILTER_Y = 112;
 	public static final int INVENTORY_X = MARGIN_X;
-	public static final int INVENTORY_Y = 122;
+	public static final int INVENTORY_Y = 146;
 
 	private final ListeningContainer registerContainer = new ListeningContainer(1);
 	private final ListeningContainer filterContainer = new ListeningContainer(PickerData.FILTER_SIZE);
@@ -204,6 +205,12 @@ public class ShulkerPickerMenu extends PickerMenuBase {
 			case BUTTON_TOGGLE -> {
 				if (canWriteBack()) {
 					PickerData.setPaused(picker, !PickerData.isPaused(picker));
+				}
+				return true;
+			}
+			case BUTTON_SWAP -> {
+				if (canWriteBack()) {
+					PickerData.setSwapsFull(picker, !PickerData.swapsFull(picker));
 				}
 				return true;
 			}

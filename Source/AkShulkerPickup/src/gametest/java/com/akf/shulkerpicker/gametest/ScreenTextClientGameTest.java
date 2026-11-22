@@ -90,12 +90,19 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 		checkSettings(context, lang + "/settings_registered");
 		context.takeScreenshot(lang + "_2_settings_registered");
 
+		// 2b. 「満杯で入れ替え」ボタンで、ピッカーの no_swap が付いたり外れたりする（設計書 4.5.2、4.6.3）
+		pressSwap(context, singleplayer, lang + "/swap_off", false);
+		checkSwapButton(context, lang + "/swap_off_button", false);
+		pressSwap(context, singleplayer, lang + "/swap_on", true);
+
 		// 3. 一時停止中、フィルターあり
 		ItemStack paused = pickerWith(shulker(Items.DYED_SHULKER_BOX.lightGray(), null, 27));
 		PickerData.setPaused(paused, true);
+		PickerData.setSwapsFull(paused, false);
 		PickerData.setFilter(paused, List.of(new ItemStack(Items.COBBLESTONE), new ItemStack(Items.DIRT), new ItemStack(Items.OAK_LOG)));
 		openSettings(context, singleplayer, paused);
 		checkSettings(context, lang + "/settings_paused");
+		checkSwapButton(context, lang + "/settings_paused", false);
 		context.takeScreenshot(lang + "_3_settings_paused");
 
 		// 4. 長い名前（「…」で切られること）
@@ -266,10 +273,33 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 			for (String state : List.of("on", "off")) {
 				fits(font, add, where, "オン／オフボタン", tr("button", "toggle", tr("button", state)),
 						ShulkerPickerScreen.TOGGLE_BUTTON_WIDTH - BUTTON_PADDING);
+				fits(font, add, where, "入れ替えボタン", tr("button", "swap", tr("button", state)),
+						ShulkerPickerScreen.SWAP_BUTTON_WIDTH - BUTTON_PADDING);
 			}
+			fits(font, add, where, "入れ替えボタンの説明", tr("button", "swap.tooltip"), Integer.MAX_VALUE);
 			checkWidgets(client, screen, ShulkerPickerMenu.IMAGE_WIDTH, ShulkerPickerMenu.IMAGE_HEIGHT, add, where);
 			return found;
 		}));
+	}
+
+	/** 「満杯で入れ替え」ボタンを押し、サーバー側のピッカーが expected になったことを確かめる。 */
+	private void pressSwap(ClientGameTestContext context, TestSingleplayerContext singleplayer, String where, boolean expected) {
+		context.runOnClient(client -> client.gameMode.handleInventoryButtonClick(
+				((ShulkerPickerScreen) client.gui.screen()).getMenu().containerId, ShulkerPickerMenu.BUTTON_SWAP));
+		context.waitTicks(3);
+		boolean actual = singleplayer.getServer().computeOnServer(server -> PickerData.swapsFull(player(server).getInventory().getItem(0)));
+		if (actual != expected) {
+			problems.add(where + ": ボタンを押しても入れ替えが " + (expected ? "ON" : "OFF") + " にならない");
+		}
+	}
+
+	private void checkSwapButton(ClientGameTestContext context, String where, boolean on) {
+		String expected = tr("button", "swap", tr("button", on ? "on" : "off")).getString();
+		boolean shown = context.computeOnClient(client -> client.gui.screen().children().stream()
+				.anyMatch(child -> child instanceof AbstractWidget w && w.getMessage().getString().equals(expected)));
+		if (!shown) {
+			problems.add(where + ": ボタン「" + expected + "」が出ていない");
+		}
 	}
 
 	private void checkContents(ClientGameTestContext context, String where) {

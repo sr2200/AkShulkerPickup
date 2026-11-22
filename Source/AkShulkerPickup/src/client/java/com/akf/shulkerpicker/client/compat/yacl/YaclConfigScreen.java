@@ -27,7 +27,6 @@ public final class YaclConfigScreen {
 						.name(tr("category.general"))
 						.option(booleanOption("enabled", ModConfig.DEFAULT_ENABLED, ModConfig::enabled, ModConfig::setEnabled))
 						.option(booleanOption("matchComponents", ModConfig.DEFAULT_MATCH_COMPONENTS, ModConfig::matchComponents, ModConfig::setMatchComponents))
-						.option(booleanOption("swapFullShulker", ModConfig.DEFAULT_SWAP_FULL_SHULKER, ModConfig::swapFullShulker, ModConfig::setSwapFullShulker))
 						.option(booleanOption("showTooltipContents", ModConfig.DEFAULT_SHOW_TOOLTIP_CONTENTS, ModConfig::showTooltipContents, ModConfig::setShowTooltipContents))
 						.option(booleanOption("itemListBeside", ModConfig.DEFAULT_ITEM_LIST_BESIDE, ModConfig::itemListBeside, ModConfig::setItemListBeside))
 						.build())

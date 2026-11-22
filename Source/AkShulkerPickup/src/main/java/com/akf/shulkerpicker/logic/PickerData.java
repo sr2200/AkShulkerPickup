@@ -81,6 +81,20 @@ public final class PickerData {
 		}
 	}
 
+	// ---- 満杯のシュルカーの入れ替え（設計書 4.5.2） ----
+
+	public static boolean swapsFull(ItemStack picker) {
+		return !picker.has(ModDataComponents.NO_SWAP);
+	}
+
+	public static void setSwapsFull(ItemStack picker, boolean swap) {
+		if (swap) {
+			picker.remove(ModDataComponents.NO_SWAP);
+		} else {
+			picker.set(ModDataComponents.NO_SWAP, Unit.INSTANCE);
+		}
+	}
+
 	// ---- シュルカーの中身 ----
 
 	/** シュルカーの 27 スロット（コピー）。 */

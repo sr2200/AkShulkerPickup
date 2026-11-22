@@ -24,7 +24,6 @@ class ModConfigTest {
 		assertTrue(ModConfig.enabled());
 		assertFalse(ModConfig.matchComponents());
 		assertTrue(ModConfig.showTooltipContents());
-		assertTrue(ModConfig.swapFullShulker());
 		assertFalse(ModConfig.itemListBeside());
 	}
 
@@ -36,7 +35,17 @@ class ModConfigTest {
 		assertFalse(ModConfig.enabled());
 		assertTrue(ModConfig.matchComponents());
 		assertTrue(ModConfig.showTooltipContents());
-		assertTrue(ModConfig.swapFullShulker());
+	}
+
+	@Test
+	void ignoresOldSwapFullShulkerKey() throws IOException {
+		// 0.0.6 までの swapFullShulker はピッカーごとの設定に移したので、残っていても読み込めて、保存すると消える
+		Path file = dir.resolve(ModConfig.FILE_NAME);
+		Files.writeString(file, "{\"enabled\": false, \"swapFullShulker\": false}", StandardCharsets.UTF_8);
+		assertEquals(ModConfig.LoadResult.LOADED, ModConfig.load(file));
+		assertFalse(ModConfig.enabled());
+		ModConfig.save(file);
+		assertFalse(Files.readString(file, StandardCharsets.UTF_8).contains("swapFullShulker"));
 	}
 
 	@Test
@@ -66,20 +75,17 @@ class ModConfigTest {
 		ModConfig.setEnabled(false);
 		ModConfig.setMatchComponents(true);
 		ModConfig.setShowTooltipContents(false);
-		ModConfig.setSwapFullShulker(false);
 		ModConfig.setItemListBeside(true);
 		ModConfig.save(file);
 		ModConfig.setEnabled(true);
 		ModConfig.setMatchComponents(false);
 		ModConfig.setShowTooltipContents(true);
-		ModConfig.setSwapFullShulker(true);
 		ModConfig.setItemListBeside(false);
 
 		assertEquals(ModConfig.LoadResult.LOADED, ModConfig.load(file));
 		assertFalse(ModConfig.enabled());
 		assertTrue(ModConfig.matchComponents());
 		assertFalse(ModConfig.showTooltipContents());
-		assertFalse(ModConfig.swapFullShulker());
 		assertTrue(ModConfig.itemListBeside());
 	}
 }

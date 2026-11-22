@@ -38,7 +38,7 @@ public final class AutoCollector {
 		}
 
 		int count = stack.getCount();
-		int inserted = collect(serverPlayer, stack, ModConfig.matchComponents(), ModConfig.swapFullShulker());
+		int inserted = collect(serverPlayer, stack, ModConfig.matchComponents());
 		if (inserted == 0) {
 			return false;
 		}
@@ -64,9 +64,9 @@ public final class AutoCollector {
 
 	/**
 	 * インベントリのピッカーへ順に入れる。入れた数を返す。stack 自体は変えない。
-	 * swapFull が true なら、すべてのピッカーに入れても残った分を、空のシュルカーと入れ替えて入れる（設計書 4.5.2）。
+	 * すべてのピッカーに入れても残った分は、入れ替えがオンのピッカーで空のシュルカーと入れ替えて入れる（設計書 4.5.2）。
 	 */
-	public static int collect(Player player, ItemStack stack, boolean matchComponents, boolean swapFull) {
+	public static int collect(Player player, ItemStack stack, boolean matchComponents) {
 		Inventory inventory = player.getInventory();
 		int openSlot = PickerMenuBase.openPickerSlot(player);
 		int count = stack.getCount();
@@ -87,10 +87,10 @@ public final class AutoCollector {
 			}
 			total += insertIntoPicker(inventory.getItem(slot), stack, count - total);
 		}
-		if (!swapFull) {
-			return total;
-		}
 		for (int slot : pickerSlots) {
+			if (!PickerData.swapsFull(inventory.getItem(slot))) {
+				continue;
+			}
 			while (total < count) {
 				int emptySlot = findEmptyShulker(inventory::getItem);
 				if (emptySlot < 0) {

@@ -23,7 +23,6 @@ public final class ModConfig {
 	public static final boolean DEFAULT_ENABLED = true;
 	public static final boolean DEFAULT_MATCH_COMPONENTS = false;
 	public static final boolean DEFAULT_SHOW_TOOLTIP_CONTENTS = true;
-	public static final boolean DEFAULT_SWAP_FULL_SHULKER = true;
 	public static final boolean DEFAULT_ITEM_LIST_BESIDE = false;
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -31,7 +30,6 @@ public final class ModConfig {
 	private static volatile boolean enabled = DEFAULT_ENABLED;
 	private static volatile boolean matchComponents = DEFAULT_MATCH_COMPONENTS;
 	private static volatile boolean showTooltipContents = DEFAULT_SHOW_TOOLTIP_CONTENTS;
-	private static volatile boolean swapFullShulker = DEFAULT_SWAP_FULL_SHULKER;
 	private static volatile boolean itemListBeside = DEFAULT_ITEM_LIST_BESIDE;
 
 	/** 読み込みの結果。 */
@@ -59,11 +57,6 @@ public final class ModConfig {
 		return showTooltipContents;
 	}
 
-	/** 入りきらなくなった登録シュルカーを、インベントリの空のシュルカーと入れ替えるか（設計書 4.5.2）。サーバー側で使う。 */
-	public static boolean swapFullShulker() {
-		return swapFullShulker;
-	}
-
 	/** アイテム一覧を設定画面の横に出すか。false なら別画面（設計書 4.6.5）。クライアント側で使う。 */
 	public static boolean itemListBeside() {
 		return itemListBeside;
@@ -83,10 +76,6 @@ public final class ModConfig {
 
 	public static void setShowTooltipContents(boolean value) {
 		showTooltipContents = value;
-	}
-
-	public static void setSwapFullShulker(boolean value) {
-		swapFullShulker = value;
 	}
 
 	public static Path path() {
@@ -114,7 +103,7 @@ public final class ModConfig {
 			enabled = readBoolean(json, "enabled", DEFAULT_ENABLED);
 			matchComponents = readBoolean(json, "matchComponents", DEFAULT_MATCH_COMPONENTS);
 			showTooltipContents = readBoolean(json, "showTooltipContents", DEFAULT_SHOW_TOOLTIP_CONTENTS);
-			swapFullShulker = readBoolean(json, "swapFullShulker", DEFAULT_SWAP_FULL_SHULKER);
+			// 0.0.6 までの swapFullShulker はピッカーごとの設定に移したので読まない（設計書 5.4）
 			itemListBeside = readBoolean(json, "itemListBeside", DEFAULT_ITEM_LIST_BESIDE);
 			return LoadResult.LOADED;
 		} catch (IOException | RuntimeException e) {
@@ -141,7 +130,6 @@ public final class ModConfig {
 		enabled = DEFAULT_ENABLED;
 		matchComponents = DEFAULT_MATCH_COMPONENTS;
 		showTooltipContents = DEFAULT_SHOW_TOOLTIP_CONTENTS;
-		swapFullShulker = DEFAULT_SWAP_FULL_SHULKER;
 		itemListBeside = DEFAULT_ITEM_LIST_BESIDE;
 	}
 
@@ -155,7 +143,6 @@ public final class ModConfig {
 		json.addProperty("enabled", enabled);
 		json.addProperty("matchComponents", matchComponents);
 		json.addProperty("showTooltipContents", showTooltipContents);
-		json.addProperty("swapFullShulker", swapFullShulker);
 		json.addProperty("itemListBeside", itemListBeside);
 		try {
 			Files.createDirectories(path.getParent());
