@@ -3,7 +3,9 @@
 	"package": "com.akf.shulkerpicker.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
-		"ItemEntityMixin"
+		"BundleContentsMixin",
+		"ItemEntityMixin",
+		"ShulkerBoxSlotMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

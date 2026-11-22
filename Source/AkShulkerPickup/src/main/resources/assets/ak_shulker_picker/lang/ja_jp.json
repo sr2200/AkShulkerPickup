@@ -16,7 +16,7 @@
 	"message.ak_shulker_picker.reject_not_shulker": "登録できるのはシュルカーボックスだけです",
 	"message.ak_shulker_picker.reject_loot_table": "ルートテーブルが残っています。一度開けてから登録してください",
 	"message.ak_shulker_picker.reject_locked": "ロックされたシュルカーボックスは登録できません",
-	"message.ak_shulker_picker.reject_contains_picker": "シュルカーピッカーが入ったシュルカーボックスは登録できません",
+	"message.ak_shulker_picker.reject_contains_picker": "登録済みのシュルカーピッカーが入ったシュルカーボックスは登録できません",
 	"message.ak_shulker_picker.reject_no_permission": "ここではこのブロックを壊せません",
 	"message.ak_shulker_picker.reject_open": "シュルカーボックスを閉じてから登録してください",
 	"message.ak_shulker_picker.swapped": "満杯の%sを空の%sに入れ替えました",

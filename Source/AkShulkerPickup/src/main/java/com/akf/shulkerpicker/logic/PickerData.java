@@ -3,11 +3,13 @@ package com.akf.shulkerpicker.logic;
 import com.akf.shulkerpicker.registry.ModDataComponents;
 import com.akf.shulkerpicker.registry.ModItems;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Unit;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ItemContainerContents;
 
 /**
@@ -29,6 +31,33 @@ public final class PickerData {
 
 	public static boolean isRegistered(ItemStack picker) {
 		return picker.has(ModDataComponents.STORED_SHULKER);
+	}
+
+	/** シュルカーやバンドルに入れてよいピッカーか。未登録なら入れてよい（設計書 5.3、決定 #42）。 */
+	public static boolean canBeContained(ItemStack picker) {
+		return !isRegistered(picker);
+	}
+
+	/** 中身（バンドルの中も含む）に登録済みのピッカーがあるか（設計書 4.3、5.3）。 */
+	public static boolean containsRegisteredPicker(List<ItemStack> contents) {
+		return anyNested(contents, stack -> isPicker(stack) && isRegistered(stack));
+	}
+
+	/** 中身のどれか（バンドルの中も、入れ子をたどって調べる）が条件に合うか。 */
+	public static boolean anyNested(List<ItemStack> contents, Predicate<ItemStack> predicate) {
+		for (ItemStack stack : contents) {
+			if (stack.isEmpty()) {
+				continue;
+			}
+			if (predicate.test(stack)) {
+				return true;
+			}
+			BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
+			if (bundle != null && anyNested(bundle.itemCopies().toList(), predicate)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** 登録シュルカーのコピー。未登録なら空。 */

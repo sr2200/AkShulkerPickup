@@ -35,8 +35,8 @@ public class ShulkerPickerItem extends Item {
 	}
 
 	/**
-	 * シュルカー、バンドル、中身画面にはいつも入れられない（設計書 5.3、決定 #33）。
-	 * 26.3 のこのメソッドは ItemStack を受け取らないので、登録状態で変えられない。
+	 * いつも false（設計書 5.3）。26.3 のこのメソッドは ItemStack を受け取らないので、登録状態で変えられない。
+	 * 未登録のピッカーをシュルカーとバンドルに入れられるようにするのは、ShulkerBoxSlotMixin と BundleContentsMixin（決定 #42）。
 	 */
 	@Override
 	public boolean canFitInsideContainerItems() {
@@ -165,6 +165,10 @@ public class ShulkerPickerItem extends Item {
 		if (!PickerRegistration.isShulker(carried)) {
 			return false;
 		}
+		// シュルカーの画面や中身画面の未登録のピッカーを、その場で登録済みにしない（設計書 4.2.2、5.3）
+		if (!canStayRegistered(picker, carried, slot)) {
+			return false;
+		}
 		Optional<PickerRegistration.Reject> reject = PickerRegistration.check(picker, carried);
 		if (reject.isPresent()) {
 			PickerFeedback.message(player, reject.get().messageKey);
@@ -175,6 +179,13 @@ public class ShulkerPickerItem extends Item {
 		slot.setChanged();
 		PickerFeedback.bundleInsert(player);
 		return true;
+	}
+
+	/** 登録したあとのピッカーを、そのスロットに置いておけるか。登録済みにしたコピーで調べる。 */
+	private static boolean canStayRegistered(ItemStack picker, ItemStack shulker, Slot slot) {
+		ItemStack registered = picker.copy();
+		PickerRegistration.register(registered, shulker);
+		return slot.mayPlace(registered);
 	}
 
 	// ---- 燃えたとき（設計書 9章） ----

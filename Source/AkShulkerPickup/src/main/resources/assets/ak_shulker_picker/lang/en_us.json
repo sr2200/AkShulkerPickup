@@ -16,7 +16,7 @@
 	"message.ak_shulker_picker.reject_not_shulker": "Only shulker boxes can be registered",
 	"message.ak_shulker_picker.reject_loot_table": "This shulker box still has a loot table. Open it once before registering",
 	"message.ak_shulker_picker.reject_locked": "Locked shulker boxes cannot be registered",
-	"message.ak_shulker_picker.reject_contains_picker": "Shulker boxes containing a Shulker Picker cannot be registered",
+	"message.ak_shulker_picker.reject_contains_picker": "Shulker boxes containing a registered Shulker Picker cannot be registered",
 	"message.ak_shulker_picker.reject_no_permission": "You cannot break this block here",
 	"message.ak_shulker_picker.reject_open": "Close the shulker box before registering it",
 	"message.ak_shulker_picker.swapped": "Swapped the full %s for an empty %s",

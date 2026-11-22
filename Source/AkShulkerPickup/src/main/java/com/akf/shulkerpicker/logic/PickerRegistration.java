@@ -44,8 +44,8 @@ public final class PickerRegistration {
 		if (shulker.has(DataComponents.LOCK)) {
 			return Optional.of(Reject.LOCKED);
 		}
-		// ホッパーで入れられたピッカーによる入れ子を止める（設計書 5.3）
-		if (PickerData.getContents(shulker).stream().anyMatch(PickerData::isPicker)) {
+		// ホッパーで入れられた登録済みのピッカーによる入れ子を止める（設計書 5.3）。未登録のピッカーは入っていてよい
+		if (PickerData.containsRegisteredPicker(PickerData.getContents(shulker))) {
 			return Optional.of(Reject.CONTAINS_PICKER);
 		}
 		return Optional.empty();

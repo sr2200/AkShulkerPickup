@@ -41,8 +41,8 @@ python tools/gen_gui_textures.py  # GUI テクスチャを作り直す
 - YACL のクラスを参照してよいのは `client/.../compat/yacl` パッケージの中だけ。Mod Menu のクラスは `compat/modmenu` の中だけ。どちらも無い環境で Mod が起動することを必ず確認する。
 - `ModConfig` は YACL に依存させない（Gson だけで読み書きする）。
 - クライアント専用のコードは `src/client` に置く。`src/main` から参照しない。
-- Mixin は最小限にする（今は `ItemEntityMixin` の1つだけ）。Fabric API にあるイベントで済むならそちらを使う。
-- アイテムの複製と消失を防ぐ。登録では、ブロックエンティティの中身を空にしてからブロックを消す。ピッカーは（未登録でも）シュルカーやバンドルに入れられないようにし、中身にピッカーがあるシュルカーは登録しない（設計書 5.3）。
+- Mixin は最小限にする（今は `ItemEntityMixin`、`ShulkerBoxSlotMixin`、`BundleContentsMixin` の3つ）。Fabric API にあるイベントで済むならそちらを使う。
+- アイテムの複製と消失を防ぐ。登録では、ブロックエンティティの中身を空にしてからブロックを消す。シュルカーやバンドルに入れられるのは未登録のピッカーだけにし、中身（バンドルの中も含む）に登録済みのピッカーがあるシュルカーは登録しない（設計書 5.3）。
 - `stored_shulker` の値はバニラの `ItemStackTemplate`（変更できない record）にする。`ItemStack` をそのままコンポーネントの値にしない。
 - 26.3 では `ClickType` が `ContainerInput` に改名されている。
 - GUI の配置を変えたら、`ShulkerPickerMenu` / `PickerContentsMenu` の定数と `tools/gen_gui_textures.py` の定数をそろえ、テクスチャを作り直す。画面の右上（他の Mod がボタンを置きやすい場所）にはボタンや表示を置かない（設計書 4.6）。
