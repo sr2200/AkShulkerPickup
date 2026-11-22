@@ -11,6 +11,9 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.IntFunction;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -129,5 +132,52 @@ class AutoCollectorTest {
 		assertEquals(AutoCollector.OFFHAND_SLOT, order[0]);
 		assertArrayEquals(new int[] {0, 1, 2, 3, 4, 5, 6, 7, 8, 9}, java.util.Arrays.copyOfRange(order, 1, 11));
 		assertEquals(35, order[36]);
+	}
+
+	/** 単体テストではアイテムタグが読み込まれないので、タグの代わりに種類で判定する。 */
+	private static boolean isEmptyShulkerForTest(ItemStack stack) {
+		return (stack.is(Items.SHULKER_BOX) || stack.is(Items.DYED_SHULKER_BOX.red()) || stack.is(Items.DYED_SHULKER_BOX.blue()))
+				&& AutoCollector.isUnusedContainer(stack);
+	}
+
+	@Test
+	void emptyShulkerDetection() {
+		assertTrue(isEmptyShulkerForTest(new ItemStack(Items.SHULKER_BOX)));
+		assertTrue(isEmptyShulkerForTest(new ItemStack(Items.DYED_SHULKER_BOX.red())));
+		// 中身が全部空の CONTAINER も空として扱う
+		ItemStack emptyContainer = new ItemStack(Items.DYED_SHULKER_BOX.blue());
+		PickerData.setContents(emptyContainer, shulker());
+		assertTrue(isEmptyShulkerForTest(emptyContainer));
+
+		ItemStack withItem = new ItemStack(Items.SHULKER_BOX);
+		NonNullList<ItemStack> contents = shulker();
+		contents.set(5, new ItemStack(Items.DIRT, 1));
+		PickerData.setContents(withItem, contents);
+		assertFalse(isEmptyShulkerForTest(withItem));
+
+		assertFalse(isEmptyShulkerForTest(ItemStack.EMPTY));
+		assertFalse(isEmptyShulkerForTest(new ItemStack(Items.SHULKER_BOX, 2)));
+	}
+
+	@Test
+	void emptyShulkerSearchPrefersMainThenHotbarThenOffhand() {
+		Map<Integer, ItemStack> inventory = new HashMap<>();
+		IntFunction<ItemStack> slots = slot -> inventory.getOrDefault(slot, ItemStack.EMPTY);
+		assertEquals(-1, AutoCollector.findEmptyShulker(slots, AutoCollectorTest::isEmptyShulkerForTest));
+
+		inventory.put(AutoCollector.OFFHAND_SLOT, new ItemStack(Items.SHULKER_BOX));
+		assertEquals(AutoCollector.OFFHAND_SLOT, AutoCollector.findEmptyShulker(slots, AutoCollectorTest::isEmptyShulkerForTest));
+		inventory.put(2, new ItemStack(Items.SHULKER_BOX));
+		assertEquals(2, AutoCollector.findEmptyShulker(slots, AutoCollectorTest::isEmptyShulkerForTest));
+		inventory.put(30, new ItemStack(Items.SHULKER_BOX));
+		inventory.put(9, new ItemStack(Items.CHEST));
+		assertEquals(30, AutoCollector.findEmptyShulker(slots, AutoCollectorTest::isEmptyShulkerForTest));
+
+		int[] order = AutoCollector.swapSearchOrder();
+		assertEquals(37, order.length);
+		assertEquals(9, order[0]);
+		assertEquals(35, order[26]);
+		assertEquals(0, order[27]);
+		assertEquals(AutoCollector.OFFHAND_SLOT, order[36]);
 	}
 }

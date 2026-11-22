@@ -2,7 +2,11 @@ package com.akf.shulkerpicker.logic;
 
 import com.akf.shulkerpicker.config.ModConfig;
 import com.akf.shulkerpicker.menu.PickerMenuBase;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntFunction;
+import java.util.function.Predicate;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
@@ -15,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 public final class AutoCollector {
 	public static final int OFFHAND_SLOT = Inventory.SLOT_OFFHAND;
 	private static final int MAIN_SIZE = 36;
+	private static final int HOTBAR_SIZE = 9;
 
 	private AutoCollector() {
 	}
@@ -33,7 +38,7 @@ public final class AutoCollector {
 		}
 
 		int count = stack.getCount();
-		int inserted = collect(serverPlayer, stack, ModConfig.matchComponents());
+		int inserted = collect(serverPlayer, stack, ModConfig.matchComponents(), ModConfig.swapFullShulker());
 		if (inserted == 0) {
 			return false;
 		}
@@ -57,31 +62,114 @@ public final class AutoCollector {
 		return !stack.isEmpty() && stack.getItem().canFitInsideContainerItems() && !PickerData.isPicker(stack);
 	}
 
-	/** インベントリのピッカーへ順に入れる。入れた数を返す。stack 自体は変えない。 */
-	public static int collect(Player player, ItemStack stack, boolean matchComponents) {
+	/**
+	 * インベントリのピッカーへ順に入れる。入れた数を返す。stack 自体は変えない。
+	 * swapFull が true なら、すべてのピッカーに入れても残った分を、空のシュルカーと入れ替えて入れる（設計書 4.5.2）。
+	 */
+	public static int collect(Player player, ItemStack stack, boolean matchComponents, boolean swapFull) {
 		Inventory inventory = player.getInventory();
 		int openSlot = PickerMenuBase.openPickerSlot(player);
-		int total = 0;
+		int count = stack.getCount();
+		List<Integer> pickerSlots = new ArrayList<>();
 		for (int slot : slotOrder()) {
 			ItemStack picker = inventory.getItem(slot);
-			if (!PickerData.isPicker(picker)
-					|| !isEligible(PickerData.isRegistered(picker), PickerData.isPaused(picker), slot, openSlot)
-					|| !PickerFilter.matches(PickerData.getFilter(picker), stack, matchComponents)) {
-				continue;
+			if (PickerData.isPicker(picker)
+					&& isEligible(PickerData.isRegistered(picker), PickerData.isPaused(picker), slot, openSlot)
+					&& PickerFilter.matches(PickerData.getFilter(picker), stack, matchComponents)) {
+				pickerSlots.add(slot);
 			}
-			ItemStack shulker = PickerData.getStored(picker);
-			NonNullList<ItemStack> contents = PickerData.getContents(shulker);
-			int inserted = insert(contents, stack, stack.getCount() - total);
-			if (inserted > 0) {
-				PickerData.setContents(shulker, contents);
-				PickerData.setStored(picker, shulker);
+		}
+
+		int total = 0;
+		for (int slot : pickerSlots) {
+			if (total >= count) {
+				return total;
+			}
+			total += insertIntoPicker(inventory.getItem(slot), stack, count - total);
+		}
+		if (!swapFull) {
+			return total;
+		}
+		for (int slot : pickerSlots) {
+			while (total < count) {
+				int emptySlot = findEmptyShulker(inventory::getItem);
+				if (emptySlot < 0) {
+					return total;
+				}
+				ItemStack picker = inventory.getItem(slot);
+				ItemStack full = PickerData.getStored(picker);
+				ItemStack empty = inventory.getItem(emptySlot);
+				// 同じスロットで入れ替えるので、インベントリに空きが無くても増えも減りもしない
+				inventory.setItem(emptySlot, full);
+				PickerRegistration.register(picker, empty);
+				PickerFeedback.message(player, "swapped", full.getHoverName(), empty.getHoverName());
+				PickerRegistration.playRegisterSound(player);
+				int inserted = insertIntoPicker(picker, stack, count - total);
+				if (inserted == 0) {
+					// 空のシュルカーに入らないアイテムは canCollect で除いているので、ここには来ない
+					break;
+				}
 				total += inserted;
-			}
-			if (total >= stack.getCount()) {
-				break;
 			}
 		}
 		return total;
+	}
+
+	/** ピッカーの登録シュルカーに amount 個まで入れ、書き戻す。入れた数を返す。 */
+	private static int insertIntoPicker(ItemStack picker, ItemStack stack, int amount) {
+		ItemStack shulker = PickerData.getStored(picker);
+		NonNullList<ItemStack> contents = PickerData.getContents(shulker);
+		int inserted = insert(contents, stack, amount);
+		if (inserted > 0) {
+			PickerData.setContents(shulker, contents);
+			PickerData.setStored(picker, shulker);
+		}
+		return inserted;
+	}
+
+	/** 入れ替えに使う空のシュルカーを探す順（メイン → ホットバー → オフハンド。設計書 4.5.2）。 */
+	public static int[] swapSearchOrder() {
+		int[] order = new int[MAIN_SIZE + 1];
+		int i = 0;
+		for (int slot = HOTBAR_SIZE; slot < MAIN_SIZE; slot++) {
+			order[i++] = slot;
+		}
+		for (int slot = 0; slot < HOTBAR_SIZE; slot++) {
+			order[i++] = slot;
+		}
+		order[i] = OFFHAND_SLOT;
+		return order;
+	}
+
+	/** 入れ替えに使える空のシュルカーがあるスロット。無ければ -1。 */
+	public static int findEmptyShulker(IntFunction<ItemStack> slots) {
+		return findEmptyShulker(slots, AutoCollector::isEmptyShulker);
+	}
+
+	/** isEmptyShulker の代わりに判定を渡せる版（タグを読み込まない単体テストで使う）。 */
+	static int findEmptyShulker(IntFunction<ItemStack> slots, Predicate<ItemStack> isEmptyShulker) {
+		for (int slot : swapSearchOrder()) {
+			if (isEmptyShulker.test(slots.apply(slot))) {
+				return slot;
+			}
+		}
+		return -1;
+	}
+
+	/** 入れ替えに使える空のシュルカーか。個数が1で、中身が1つも無く、登録できるもの（設計書 4.5.2）。 */
+	public static boolean isEmptyShulker(ItemStack stack) {
+		return PickerRegistration.isShulker(stack) && isUnusedContainer(stack);
+	}
+
+	/**
+	 * シュルカーかどうか（タグ）以外の条件。個数が1で、ルートテーブルとロックが無く、中身が1つも無い。
+	 * 中身が空なのでピッカーも入っておらず、登録の共通ルール（設計書 4.3）を満たす。
+	 */
+	static boolean isUnusedContainer(ItemStack stack) {
+		return stack.getCount() == 1
+				&& !stack.has(DataComponents.CONTAINER_LOOT)
+				&& !stack.has(DataComponents.LOCK)
+				&& PickerData.getContents(stack).stream().allMatch(ItemStack::isEmpty);
 	}
 
 	/** 調べるスロットの順（オフハンド → ホットバー → メイン。設計書 4.5）。 */
