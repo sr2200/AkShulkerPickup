@@ -92,8 +92,13 @@ public class ShulkerPickerMenu extends PickerMenuBase {
 		if (slotId >= FILTER_START && slotId < FILTER_END) {
 			int index = slotId - FILTER_START;
 			switch (input) {
-				// 持っているアイテムのコピーを置く。何も持っていなければ空にする（左右どちらのクリックも同じ）
-				case PICKUP -> setSample(index, getCarried());
+				// 持っているアイテムのコピーを置く（左右どちらのクリックも同じ）。
+				// 何も持っていないときはクライアントがアイテム一覧を開くので、サーバーでは何もしない（設計書 4.6.5）
+				case PICKUP -> {
+					if (!getCarried().isEmpty()) {
+						setSample(index, getCarried());
+					}
+				}
 				case QUICK_MOVE -> setSample(index, ItemStack.EMPTY);
 				// ドラッグは canDragTo で弾く
 				case QUICK_CRAFT -> super.clicked(slotId, button, input, player);
@@ -116,6 +121,18 @@ public class ShulkerPickerMenu extends PickerMenuBase {
 				&& !PickerFilter.isDuplicate(filterItems(), carried, index, ModConfig.matchComponents())) {
 			filterContainer.setItem(index, carried.copyWithCount(1));
 		}
+	}
+
+	/** アイテム一覧で選んだ見本を置く（設計書 4.6.5）。index は見本スロットの番号（0〜8）。 */
+	public void setSampleFromList(int index, ItemStack sample) {
+		if (index >= 0 && index < PickerData.FILTER_SIZE && !sample.isEmpty()) {
+			setSample(index, sample);
+		}
+	}
+
+	/** 見本スロットの今の中身（表示と重複の判定に使う）。 */
+	public List<ItemStack> samples() {
+		return filterItems();
 	}
 
 	@Override

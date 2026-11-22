@@ -6,21 +6,33 @@ import static com.akf.shulkerpicker.client.screen.ScreenText.fit;
 import static com.akf.shulkerpicker.client.screen.ScreenText.tr;
 
 import com.akf.shulkerpicker.AkShulkerPicker;
+import com.akf.shulkerpicker.config.ModConfig;
 import com.akf.shulkerpicker.logic.PickerData;
+import com.akf.shulkerpicker.menu.FilterSlot;
 import com.akf.shulkerpicker.menu.ShulkerPickerMenu;
+import com.akf.shulkerpicker.network.SetFilterSamplePayload;
+import java.util.List;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /**
  * 設定画面（設計書 4.6）。
  * 画面の右上は他の Mod のボタンが置かれやすいので使わない。ボタンは登録スロットの下の行にまとめる。
+ * 空のカーソルで見本スロットをクリックするとアイテム一覧を開く（設計書 4.6.5）。一覧は別画面か、この画面の左に出す。
  */
 public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMenu> {
 	private static final Identifier TEXTURE = AkShulkerPicker.id("textures/gui/container/shulker_picker.png");
@@ -40,9 +52,18 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	public static final int BUTTON_GAP = 4;
 	public static final int CONTENTS_BUTTON_WIDTH = 62;
 	public static final int TOGGLE_BUTTON_WIDTH = LABEL_WIDTH - BUTTON_GAP - CONTENTS_BUTTON_WIDTH;
+	/** 横に出したアイテム一覧と設定画面のすき間。 */
+	public static final int BESIDE_GAP = 2;
+	public static final int BESIDE_TOTAL_WIDTH = ItemListPanel.WIDTH + BESIDE_GAP + ShulkerPickerMenu.IMAGE_WIDTH;
+	/** 一覧の入れる先を示す枠の色。 */
+	private static final int TARGET_COLOR = 0xFFFFD800;
 
 	private Button toggleButton;
 	private Button contentsButton;
+	/** 横に出しているアイテム一覧。閉じていれば null。 */
+	private @Nullable ItemListPanel besidePanel;
+	/** 一覧で選んだアイテムを入れる見本スロット（0〜8）。 */
+	private int targetSlot;
 
 	public ShulkerPickerScreen(ShulkerPickerMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, ShulkerPickerMenu.IMAGE_WIDTH, ShulkerPickerMenu.IMAGE_HEIGHT);
@@ -52,15 +73,193 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 		this.inventoryLabelY = ShulkerPickerMenu.INVENTORY_Y - 11;
 	}
 
+	/** アイテム一覧を横に出せる画面の幅か。 */
+	public static boolean canFitBeside(int screenWidth) {
+		return screenWidth >= BESIDE_TOTAL_WIDTH;
+	}
+
 	@Override
 	protected void init() {
 		super.init();
+		if (besidePanel != null && !canFitBeside(width)) {
+			// 画面が狭くなったら横の一覧は閉じる
+			besidePanel = null;
+		}
+		if (besidePanel != null) {
+			// 一覧と設定画面を合わせて中央に置く（レシピ本と同じ形）
+			int left = (width - BESIDE_TOTAL_WIDTH) / 2;
+			leftPos = left + ItemListPanel.WIDTH + BESIDE_GAP;
+			besidePanel.init(left, topPos, this::addRenderableWidget);
+		}
 		toggleButton = addRenderableWidget(Button.builder(toggleText(), button -> press(ShulkerPickerMenu.BUTTON_TOGGLE))
 				.bounds(leftPos + MARGIN_X, topPos + BUTTON_Y, TOGGLE_BUTTON_WIDTH, BUTTON_HEIGHT).build());
 		contentsButton = addRenderableWidget(Button.builder(tr("button", "contents"), button -> press(ShulkerPickerMenu.BUTTON_CONTENTS))
 				.bounds(leftPos + MARGIN_X + TOGGLE_BUTTON_WIDTH + BUTTON_GAP, topPos + BUTTON_Y, CONTENTS_BUTTON_WIDTH, BUTTON_HEIGHT)
 				.build());
 		updateButtons();
+	}
+
+	@Override
+	protected void setInitialFocus() {
+		if (besidePanel != null) {
+			setInitialFocus(besidePanel.searchBox());
+		} else {
+			super.setInitialFocus();
+		}
+	}
+
+	/** 横に出しているアイテム一覧（GameTest で使う）。 */
+	public @Nullable ItemListPanel besidePanel() {
+		return besidePanel;
+	}
+
+	public int targetSlot() {
+		return targetSlot;
+	}
+
+	// ---- アイテム一覧（設計書 4.6.5） ----
+
+	/** 見本スロット index に入れるアイテム一覧を、設定に従って別画面か横に開く。 */
+	public void openItemList(int index) {
+		targetSlot = index;
+		if (ModConfig.itemListBeside() && canFitBeside(width)) {
+			openBeside(index, false);
+		} else {
+			minecraft.gui.setScreen(new ItemListScreen(this, index));
+		}
+	}
+
+	/**
+	 * 一覧を横に出す。saveLayout が true なら「横に表示」を設定に保存する（一覧のボタンで切り替えたとき）。
+	 * 別画面から戻るときは、この後に setScreen(this) すると init() で一覧が作られる。
+	 */
+	public void openBeside(int index, boolean saveLayout) {
+		if (saveLayout) {
+			saveLayout(true);
+		}
+		targetSlot = index;
+		if (besidePanel == null) {
+			besidePanel = new ItemListPanel(minecraft, new BesideHost());
+		}
+		if (minecraft.gui.screen() == this) {
+			rebuildWidgets();
+		}
+	}
+
+	private void closeBeside() {
+		besidePanel = null;
+		rebuildWidgets();
+	}
+
+	private static void saveLayout(boolean beside) {
+		if (ModConfig.itemListBeside() != beside) {
+			ModConfig.setItemListBeside(beside);
+			ModConfig.save();
+		}
+	}
+
+	/** 選んだ見本をサーバーへ送る。結果はメニューの同期で見本スロットに出る。 */
+	public void sendSample(int index, ItemStack sample) {
+		ClientPlayNetworking.send(new SetFilterSamplePayload(menu.containerId, index,
+				BuiltInRegistries.ITEM.wrapAsHolder(sample.getItem())));
+	}
+
+	/** index より後ろで（一周して）空いている見本スロット。無ければ index のまま。 */
+	private int nextEmptySlot(int index) {
+		List<ItemStack> samples = menu.samples();
+		for (int i = 1; i < samples.size(); i++) {
+			int j = (index + i) % samples.size();
+			if (samples.get(j).isEmpty()) {
+				return j;
+			}
+		}
+		return index;
+	}
+
+	/** 横に出した一覧から使う窓口。 */
+	private final class BesideHost implements ItemListPanel.Host {
+		@Override
+		public List<ItemStack> samples() {
+			return menu.samples();
+		}
+
+		@Override
+		public int targetSlot() {
+			return targetSlot;
+		}
+
+		@Override
+		public void pick(ItemStack sample) {
+			sendSample(targetSlot, sample);
+			// 一覧は開いたまま、次の空いているスロットへ進む
+			targetSlot = nextEmptySlot(targetSlot);
+		}
+
+		@Override
+		public void close() {
+			closeBeside();
+		}
+
+		@Override
+		public boolean beside() {
+			return true;
+		}
+
+		@Override
+		public boolean canSwitchLayout() {
+			return true;
+		}
+
+		@Override
+		public void switchLayout() {
+			saveLayout(false);
+			int index = targetSlot;
+			besidePanel = null;
+			minecraft.gui.setScreen(new ItemListScreen(ShulkerPickerScreen.this, index));
+		}
+	}
+
+	@Override
+	protected void slotClicked(Slot slot, int slotId, int buttonNum, ContainerInput input) {
+		// 空のカーソルで見本スロットをクリックしたら、サーバーへは送らずにアイテム一覧を開く
+		if (slot instanceof FilterSlot && input == ContainerInput.PICKUP && menu.getCarried().isEmpty()) {
+			openItemList(slot.getContainerSlot());
+			return;
+		}
+		super.slotClicked(slot, slotId, buttonNum, input);
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (besidePanel != null && besidePanel.mouseClicked(event.x(), event.y(), event.button())) {
+			return true;
+		}
+		return super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		if (besidePanel != null && besidePanel.mouseScrolled(mouseX, mouseY, scrollY)) {
+			return true;
+		}
+		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (besidePanel != null && besidePanel.keyPressed(event)) {
+			return true;
+		}
+		return super.keyPressed(event);
+	}
+
+	@Override
+	protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
+		// 横の一覧の上でのクリックで、持っているアイテムを捨てないようにする
+		if (besidePanel != null && besidePanel.contains(mouseX, mouseY)) {
+			return false;
+		}
+		return super.hasClickedOutside(mouseX, mouseY, left, top);
 	}
 
 	private void press(int id) {
@@ -95,6 +294,28 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		super.extractBackground(graphics, mouseX, mouseY, partialTick);
 		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
+		if (besidePanel != null) {
+			besidePanel.extractBackground(graphics);
+		}
+	}
+
+	@Override
+	public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		super.extractContents(graphics, mouseX, mouseY, partialTick);
+		if (besidePanel != null) {
+			besidePanel.extractForeground(graphics, mouseX, mouseY);
+			// 入れる先の見本スロットを枠で示す
+			Slot target = menu.getSlot(ShulkerPickerMenu.FILTER_START + targetSlot);
+			graphics.outline(leftPos + target.x - 1, topPos + target.y - 1, 18, 18, TARGET_COLOR);
+		}
+	}
+
+	@Override
+	protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		super.extractTooltip(graphics, mouseX, mouseY);
+		if (hoveredSlot instanceof FilterSlot && !hoveredSlot.hasItem() && menu.getCarried().isEmpty()) {
+			graphics.setTooltipForNextFrame(font, tr("button", "open_item_list"), mouseX, mouseY);
+		}
 	}
 
 	@Override

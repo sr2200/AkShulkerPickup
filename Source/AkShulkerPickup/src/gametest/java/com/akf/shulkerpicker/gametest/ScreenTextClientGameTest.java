@@ -1,6 +1,9 @@
 package com.akf.shulkerpicker.gametest;
 
 import com.akf.shulkerpicker.AkShulkerPicker;
+import com.akf.shulkerpicker.config.ModConfig;
+import com.akf.shulkerpicker.client.screen.ItemListPanel;
+import com.akf.shulkerpicker.client.screen.ItemListScreen;
 import com.akf.shulkerpicker.client.screen.PickerContentsScreen;
 import com.akf.shulkerpicker.client.screen.ShulkerPickerScreen;
 import com.akf.shulkerpicker.logic.PickerData;
@@ -20,6 +23,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -37,6 +42,7 @@ import net.minecraft.world.level.block.ShulkerBoxBlock;
 /**
  * 画面の文字の確認（設計書 10章）。英語と日本語で設定画面と中身画面を開き、
  * ラベルとボタンの文字が決まった幅に収まること、翻訳が抜けていないこと、右上にボタンが無いことを確かめる。
+ * アイテム一覧（別画面 / 横に表示 / 検索）も開き、文字が収まることと、選んだアイテムが見本スロットに入ることを確かめる（設計書 4.6.5）。
  * あわせて、目で確かめるためのスクリーンショットを残す（run ディレクトリの screenshots）。
  */
 public class ScreenTextClientGameTest implements FabricClientGameTest {
@@ -52,6 +58,7 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		String originalLanguage = context.computeOnClient(client -> client.options.languageCode);
+		boolean originalBeside = ModConfig.itemListBeside();
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 			for (String lang : LANGUAGES) {
 				setLanguage(context, lang);
@@ -59,6 +66,8 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 			}
 			closeScreen(context, singleplayer);
 		} finally {
+			ModConfig.setItemListBeside(originalBeside);
+			ModConfig.save();
 			setLanguage(context, originalLanguage);
 		}
 		if (!problems.isEmpty()) {
@@ -101,6 +110,49 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 		openContents(context, singleplayer, pickerWith(shulker(Items.DYED_SHULKER_BOX.purple(), LONG_NAME, 3)));
 		checkContents(context, lang + "/contents_long_name");
 		context.takeScreenshot(lang + "_6_contents_long_name");
+
+		// 7. アイテム一覧（別画面）。見本スロット 0 をクリックした状態から開く
+		ItemStack withFilter = pickerWith(shulker(Items.DYED_SHULKER_BOX.lightGray(), null, 3));
+		PickerData.setFilter(withFilter, List.of(ItemStack.EMPTY, new ItemStack(Items.COBBLESTONE)));
+		openSettings(context, singleplayer, withFilter);
+		ModConfig.setItemListBeside(false);
+		context.runOnClient(client -> ((ShulkerPickerScreen) client.gui.screen()).openItemList(0));
+		context.waitForScreen(ItemListScreen.class);
+		context.waitTicks(2);
+		checkItemList(context, lang + "/item_list", false);
+		context.takeScreenshot(lang + "_7_item_list");
+
+		// 8. 検索して選ぶと、見本スロット 0 に入って設定画面に戻る
+		search(context, "diamond_sword");
+		checkItemList(context, lang + "/item_list_search", false);
+		context.takeScreenshot(lang + "_8_item_list_search");
+		pickFirst(context, false);
+		context.waitForScreen(ShulkerPickerScreen.class);
+		context.waitTicks(3);
+		checkSample(context, lang + "/item_list_pick", 0, Items.DIAMOND_SWORD);
+
+		// 9. 見つからないとき
+		context.runOnClient(client -> ((ShulkerPickerScreen) client.gui.screen()).openItemList(2));
+		context.waitForScreen(ItemListScreen.class);
+		search(context, "zzzz_no_such_item");
+		checkItemList(context, lang + "/item_list_empty", false);
+		context.takeScreenshot(lang + "_9_item_list_empty");
+
+		// 10. ボタンで「横に表示」に切り替える。選んでも開いたまま、入れる先が次の空きに進む
+		context.runOnClient(client -> ((ItemListScreen) client.gui.screen()).switchLayout());
+		context.waitForScreen(ShulkerPickerScreen.class);
+		context.waitTicks(2);
+		if (!ModConfig.itemListBeside()) {
+			problems.add(lang + "/item_list_beside: 切り替えても設定 itemListBeside が true にならない");
+		}
+		checkItemList(context, lang + "/item_list_beside", true);
+		search(context, "minecraft:stone");
+		pickFirst(context, true);
+		context.waitTicks(3);
+		checkSample(context, lang + "/item_list_beside_pick", 2, Items.STONE);
+		checkTarget(context, lang + "/item_list_beside_target", 3);
+		context.takeScreenshot(lang + "_10_item_list_beside");
+		ModConfig.setItemListBeside(false);
 	}
 
 	// ---- 準備 ----
@@ -220,6 +272,114 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 				fits(font, add, where, "タイトル（シュルカーの名前）", box.getHoverName(), PickerContentsScreen.TITLE_WIDTH);
 			}
 			checkWidgets(client, screen, PickerContentsMenu.IMAGE_WIDTH, PickerContentsMenu.IMAGE_HEIGHT, add, where);
+			return found;
+		}));
+	}
+
+	// ---- アイテム一覧 ----
+
+	private static ItemListPanel panel(Screen screen) {
+		if (screen instanceof ItemListScreen list) {
+			return list.panel();
+		}
+		return screen instanceof ShulkerPickerScreen settings ? settings.besidePanel() : null;
+	}
+
+	private static void search(ClientGameTestContext context, String text) {
+		context.runOnClient(client -> panel(client.gui.screen()).searchBox().setValue(text));
+		context.waitTicks(1);
+	}
+
+	/** 一覧の最初のアイテムを選ぶ（ホストの pick を呼ぶのはパネルのクリックと同じ）。 */
+	private void pickFirst(ClientGameTestContext context, boolean beside) {
+		context.runOnClient(client -> {
+			Screen screen = client.gui.screen();
+			ItemListPanel panel = panel(screen);
+			if (panel == null || panel.shownCount() == 0) {
+				problems.add("選ぶアイテムが一覧に無い");
+				return;
+			}
+			int x = (beside ? (screen.width - ShulkerPickerScreen.BESIDE_TOTAL_WIDTH) / 2 : (screen.width - ItemListPanel.WIDTH) / 2)
+					+ ItemListPanel.GRID_X + 8;
+			int y = (beside ? (screen.height - ShulkerPickerMenu.IMAGE_HEIGHT) / 2 : (screen.height - ItemListPanel.HEIGHT) / 2)
+					+ ItemListPanel.GRID_Y + 8;
+			if (!panel.mouseClicked(x, y, 0)) {
+				problems.add("一覧の最初のアイテムをクリックできない");
+			}
+		});
+	}
+
+	private void checkSample(ClientGameTestContext context, String where, int index, Item expected) {
+		problems.addAll(context.computeOnClient(client -> {
+			List<String> found = new ArrayList<>();
+			if (!(client.gui.screen() instanceof ShulkerPickerScreen screen)) {
+				found.add(where + ": 設定画面に戻っていない");
+				return found;
+			}
+			ItemStack sample = screen.getMenu().samples().get(index);
+			if (!sample.is(expected)) {
+				found.add(where + ": 見本スロット " + index + " が " + expected + " ではない（" + sample + "）");
+			}
+			return found;
+		}));
+	}
+
+	private void checkTarget(ClientGameTestContext context, String where, int expected) {
+		int target = context.computeOnClient(client -> ((ShulkerPickerScreen) client.gui.screen()).targetSlot());
+		if (target != expected) {
+			problems.add(where + ": 入れる先が " + expected + " に進んでいない（" + target + "）");
+		}
+	}
+
+	private void checkItemList(ClientGameTestContext context, String where, boolean beside) {
+		problems.addAll(context.computeOnClient(client -> {
+			List<String> found = new ArrayList<>();
+			Screen screen = client.gui.screen();
+			ItemListPanel panel = panel(screen);
+			if (panel == null || (beside != (screen instanceof ShulkerPickerScreen))) {
+				found.add(where + ": アイテム一覧が" + (beside ? "横に" : "別画面で") + "開いていない");
+				return found;
+			}
+			Font font = client.font;
+			Consumer<String> add = found::add;
+			fits(font, add, where, "一覧のタイトル", tr("container", "item_list"), ItemListPanel.TITLE_WIDTH);
+			fits(font, add, where, "ページ", tr("container", "page", 999, 999), ItemListPanel.PAGE_WIDTH);
+			fits(font, add, where, "見つからない", tr("container", "no_items"), ItemListPanel.GRID_TEXT_WIDTH);
+			fits(font, add, where, "検索欄の案内", tr("container", "search_hint"), ItemListPanel.SEARCH_WIDTH - 8);
+			for (String key : List.of("back", "close", "layout_beside", "layout_separate", "scroll_up", "scroll_down")) {
+				Component text = tr("button", key);
+				int width = switch (key) {
+					case "back", "close" -> ItemListPanel.BACK_WIDTH;
+					case "scroll_up", "scroll_down" -> ItemListPanel.SCROLL_BUTTON_WIDTH;
+					default -> ItemListPanel.LAYOUT_BUTTON_WIDTH;
+				};
+				fits(font, add, where, "一覧のボタン", text, width - BUTTON_PADDING);
+			}
+			if (!panel.searchBox().isFocused()) {
+				add.accept(where + ": 検索欄に入力できる状態になっていない");
+			}
+
+			int panelLeft = beside ? (screen.width - ShulkerPickerScreen.BESIDE_TOTAL_WIDTH) / 2 : (screen.width - ItemListPanel.WIDTH) / 2;
+			int panelTop = beside ? (screen.height - ShulkerPickerMenu.IMAGE_HEIGHT) / 2 : (screen.height - ItemListPanel.HEIGHT) / 2;
+			for (GuiEventListener child : screen.children()) {
+				if (!(child instanceof AbstractWidget w) || !panel.contains(w.getX(), w.getY())) {
+					continue;
+				}
+				String name = "一覧の「" + w.getMessage().getString() + "」";
+				if (w.getX() < panelLeft || w.getY() < panelTop || w.getX() + w.getWidth() > panelLeft + ItemListPanel.WIDTH
+						|| w.getY() + w.getHeight() > panelTop + ItemListPanel.HEIGHT) {
+					add.accept(where + ": " + name + " が一覧からはみ出している");
+				}
+				if (w.getY() < panelTop + TITLE_ROW_HEIGHT && w.getX() + w.getWidth() > panelLeft + ItemListPanel.WIDTH / 2) {
+					add.accept(where + ": " + name + " が右上にある（他の Mod のボタンと重なりやすい）");
+				}
+			}
+			if (beside) {
+				int settingsLeft = panelLeft + ItemListPanel.WIDTH + ShulkerPickerScreen.BESIDE_GAP;
+				if (((ShulkerPickerScreen) screen).getMenu().slots.isEmpty() || settingsLeft + ShulkerPickerMenu.IMAGE_WIDTH > screen.width) {
+					add.accept(where + ": 設定画面が画面からはみ出している");
+				}
+			}
 			return found;
 		}));
 	}

@@ -1,6 +1,6 @@
-"""GUI テクスチャを作るスクリプト（設計書 4.6・4.7）。
+"""GUI テクスチャを作るスクリプト（設計書 4.6・4.6.5・4.7）。
 
-画面の配置を変えたら、ShulkerPickerMenu と PickerContentsMenu の定数と、このファイルの定数をそろえてから実行する。
+画面の配置を変えたら、ShulkerPickerMenu、PickerContentsMenu、ItemListPanel の定数と、このファイルの定数をそろえてから実行する。
 外部ライブラリは使わない（標準ライブラリだけで PNG を書く）。
 
     python tools/gen_gui_textures.py
@@ -34,6 +34,11 @@ SETTINGS_INVENTORY_Y = 122
 CONTENTS_HEIGHT = 179
 CONTENTS_Y = 27
 CONTENTS_INVENTORY_Y = 97
+
+# アイテム一覧（ItemListPanel）
+LIST_HEIGHT = 200
+LIST_GRID_Y = 46
+LIST_ROWS = 7
 
 
 class Canvas:
@@ -129,11 +134,20 @@ def contents_texture():
     return c
 
 
+def item_list_texture():
+    c = Canvas(TEXTURE_SIZE)
+    c.panel(IMAGE_WIDTH, LIST_HEIGHT)
+    for row in range(LIST_ROWS):
+        c.slot_row(SLOT_LEFT, LIST_GRID_Y + row * 18)
+    return c
+
+
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out = os.path.join(root, 'src', 'main', 'resources', 'assets', 'ak_shulker_picker', 'textures', 'gui', 'container')
     settings_texture().write_png(os.path.join(out, 'shulker_picker.png'))
     contents_texture().write_png(os.path.join(out, 'picker_contents.png'))
+    item_list_texture().write_png(os.path.join(out, 'item_list.png'))
     print('wrote', out)
 
 

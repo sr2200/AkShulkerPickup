@@ -25,6 +25,7 @@ class ModConfigTest {
 		assertFalse(ModConfig.matchComponents());
 		assertTrue(ModConfig.showTooltipContents());
 		assertTrue(ModConfig.swapFullShulker());
+		assertFalse(ModConfig.itemListBeside());
 	}
 
 	@Test
@@ -66,16 +67,19 @@ class ModConfigTest {
 		ModConfig.setMatchComponents(true);
 		ModConfig.setShowTooltipContents(false);
 		ModConfig.setSwapFullShulker(false);
+		ModConfig.setItemListBeside(true);
 		ModConfig.save(file);
 		ModConfig.setEnabled(true);
 		ModConfig.setMatchComponents(false);
 		ModConfig.setShowTooltipContents(true);
 		ModConfig.setSwapFullShulker(true);
+		ModConfig.setItemListBeside(false);
 
 		assertEquals(ModConfig.LoadResult.LOADED, ModConfig.load(file));
 		assertFalse(ModConfig.enabled());
 		assertTrue(ModConfig.matchComponents());
 		assertFalse(ModConfig.showTooltipContents());
 		assertFalse(ModConfig.swapFullShulker());
+		assertTrue(ModConfig.itemListBeside());
 	}
 }
