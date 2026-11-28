@@ -4,6 +4,7 @@ import com.akf.shulkerpicker.bulkbreak.BulkBreakMode;
 import com.akf.shulkerpicker.bulkbreak.BulkBreakState;
 import com.akf.shulkerpicker.bulkbreak.BulkShape;
 import com.akf.shulkerpicker.bulkbreak.SneakMode;
+import com.akf.shulkerpicker.config.ModConfig;
 import com.akf.shulkerpicker.logic.PickerBlockInteraction;
 import com.akf.shulkerpicker.logic.PickerData;
 import com.akf.shulkerpicker.registry.ModItems;
@@ -333,9 +334,53 @@ public class PickerServerGameTests {
 
 	// ---- 一括破壊とピッカー ----
 
-	/** 一括破壊のドロップは足元に集まり、そのままピッカーの自動収納に入る（4.11.6）。 */
+	/** 設定 bulkBreakGatherDrops をオンにすると、一括破壊のドロップは足元に集まり、そのままピッカーの自動収納に入る（4.11.6）。 */
 	@GameTest
 	public void bulkBreakDropsGoIntoPicker(GameTestHelper helper) {
+		boolean original = ModConfig.bulkBreakGatherDrops();
+		ModConfig.setBulkBreakGatherDrops(true);
+		try {
+			bulkBreakIntoPicker(helper);
+		} finally {
+			ModConfig.setBulkBreakGatherDrops(original);
+		}
+	}
+
+	/** 既定（bulkBreakGatherDrops がオフ）では、一括破壊のドロップはそれぞれのブロックの場所に落ち、足元には集まらない（4.11.6、決定 #58）。 */
+	@GameTest
+	public void bulkBreakDropsStayWhereBroken(GameTestHelper helper) {
+		boolean original = ModConfig.bulkBreakGatherDrops();
+		ModConfig.setBulkBreakGatherDrops(ModConfig.DEFAULT_BULK_BREAK_GATHER_DROPS);
+		try {
+			ServerLevel level = helper.getLevel();
+			ServerPlayer player = player(helper);
+			player.setGameMode(GameType.SURVIVAL);
+			BlockPos stand = helper.absolutePos(new BlockPos(3, 1, 5));
+			player.snapTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180.0F, 0.0F);
+			// 足元から離れた壁（5 ブロック先）を壊す
+			BlockPos origin = stand.north(5).above();
+			for (int dx = -1; dx <= 1; dx++) {
+				for (int dy = -1; dy <= 1; dy++) {
+					level.setBlockAndUpdate(origin.offset(dx, dy, 0), Blocks.STONE.defaultBlockState());
+				}
+			}
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+			BulkShape plane = BulkShape.rect(3, 3, 1);
+			BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane));
+			player.gameMode.destroyBlock(origin);
+			BulkBreakState.remove(player);
+			int atFeet = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(1.0)).size();
+			int atWall = level.getEntitiesOfClass(ItemEntity.class, new AABB(origin).inflate(1.5)).stream()
+					.mapToInt(e -> e.getItem().getCount()).sum();
+			helper.assertValueEqual(atFeet, 0, "足元のアイテム");
+			helper.assertValueEqual(atWall, 9, "壁の場所に落ちた丸石");
+		} finally {
+			ModConfig.setBulkBreakGatherDrops(original);
+		}
+		helper.succeed();
+	}
+
+	private void bulkBreakIntoPicker(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		ServerPlayer player = player(helper);
 		player.setGameMode(GameType.SURVIVAL);

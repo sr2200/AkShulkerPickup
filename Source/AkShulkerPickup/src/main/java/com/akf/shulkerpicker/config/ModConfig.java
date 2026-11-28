@@ -35,7 +35,7 @@ public final class ModConfig {
 	public static final boolean DEFAULT_ITEM_LIST_BESIDE = false;
 	public static final boolean DEFAULT_BULK_BREAK_ENABLED = true;
 	public static final int DEFAULT_BULK_BREAK_MAX_BLOCKS = 125;
-	public static final boolean DEFAULT_BULK_BREAK_GATHER_DROPS = true;
+	public static final boolean DEFAULT_BULK_BREAK_GATHER_DROPS = false;
 	public static final double DEFAULT_BULK_BREAK_HARDNESS_MARGIN = 3.0;
 	public static final SneakMode DEFAULT_BULK_BREAK_SNEAK = SneakMode.PAUSE;
 	public static final boolean DEFAULT_BULK_BREAK_PREVIEW = true;

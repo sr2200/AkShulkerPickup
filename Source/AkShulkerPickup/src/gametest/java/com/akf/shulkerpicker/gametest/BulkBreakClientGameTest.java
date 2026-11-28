@@ -64,6 +64,7 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		String originalLanguage = context.computeOnClient(client -> client.options.languageCode);
 		Map<ToolKind, ToolShapes> originalShapes = new EnumMap<>(ToolKind.class);
+		boolean originalGatherDrops = ModConfig.bulkBreakGatherDrops();
 		for (ToolKind kind : ToolKind.values()) {
 			originalShapes.put(kind, ModConfig.toolShapes(kind));
 		}
@@ -75,8 +76,11 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 			checkGridClicks(context);
 			checkKeyConflicts(context);
 			checkModeReachesServer(context, singleplayer);
+			// 壊した数をドロップでも数えるため、足元に集める設定をオンにする（既定はオフ。決定 #58）
+			ModConfig.setBulkBreakGatherDrops(true);
 			problems.addAll(singleplayer.getServer().computeOnServer(server -> checkBreaking(server.getPlayerList().getPlayers().getFirst())));
 		} finally {
+			ModConfig.setBulkBreakGatherDrops(originalGatherDrops);
 			for (ToolKind kind : ToolKind.values()) {
 				ModConfig.setToolShapes(kind, originalShapes.get(kind));
 			}

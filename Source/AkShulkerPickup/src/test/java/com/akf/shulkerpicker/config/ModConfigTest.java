@@ -101,7 +101,7 @@ class ModConfigTest {
 		assertEquals(ModConfig.LoadResult.LOADED, ModConfig.load(file));
 		assertTrue(ModConfig.bulkBreakEnabled());
 		assertEquals(125, ModConfig.bulkBreakMaxBlocks());
-		assertTrue(ModConfig.bulkBreakGatherDrops());
+		assertFalse(ModConfig.bulkBreakGatherDrops());
 		assertEquals(3.0, ModConfig.bulkBreakHardnessMargin());
 		assertEquals(SneakMode.PAUSE, ModConfig.bulkBreakSneak());
 		assertTrue(ModConfig.bulkBreakPreview());
