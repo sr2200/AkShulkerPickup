@@ -13,14 +13,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
 /**
- * 一括破壊のキー（設計書 4.11.1）。G：オン／オフ、H：今持っている道具の壊し方、J：壊し方の設定画面。
+ * 一括破壊のキー（設計書 4.11.1）。V：オン／オフ、H：今持っている道具の壊し方、J：壊し方の設定画面。
  * どれもバニラの操作設定で変えられる。
  */
 public final class BulkBreakKeys {
 	public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(AkShulkerPicker.id("main"));
 
 	public static final KeyMapping TOGGLE = new KeyMapping("key." + AkShulkerPicker.MOD_ID + ".bulk_break_toggle",
-			InputConstants.Type.KEYBOARD, InputConstants.KEY_G, CATEGORY);
+			InputConstants.Type.KEYBOARD, InputConstants.KEY_V, CATEGORY);
 	public static final KeyMapping SHAPE = new KeyMapping("key." + AkShulkerPicker.MOD_ID + ".bulk_break_shape",
 			InputConstants.Type.KEYBOARD, InputConstants.KEY_H, CATEGORY);
 	public static final KeyMapping SETTINGS = new KeyMapping("key." + AkShulkerPicker.MOD_ID + ".bulk_break_settings",

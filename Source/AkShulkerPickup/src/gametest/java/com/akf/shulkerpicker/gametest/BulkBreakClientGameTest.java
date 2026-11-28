@@ -42,6 +42,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -50,7 +51,7 @@ import net.minecraft.world.phys.AABB;
  * <li>英語と日本語で壊し方の設定画面を開き、文字が収まること、右上に何も無いこと、マス目のクリックで形が変わることを確かめる
  * <li>キーで切り替えた状態がサーバーへ届くこと、HUD の文字
  * <li>実際のワールドで壊した数、耐久値、壊れる手前で止まること、チェストと黒曜石を巻き込まないこと、深層岩は巻き込むこと、
- * スニーク中は1つだけのこと、つながり、ドロップが足元に集まること
+ * スニーク中は1つだけのこと、つながり（同じ組のブロックも含む。葉は含まない）、ドロップが足元に集まること
  * </ul>
  */
 public class BulkBreakClientGameTest implements FabricClientGameTest {
@@ -225,17 +226,15 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 	}
 
 	/**
-	 * 既定のキー G / H / J が、バニラ（とほかの Mod）の既定のキーとぶつからないこと（11.2 #45）。
+	 * 既定のキー V / H / J が、バニラ（とほかの Mod）の既定のキーとぶつからないこと（11.2 #45）。
 	 * F3 と一緒に押すデバッグのキー（key.debug.*）は F3 を押しているときしか動かないので数えない。
-	 * G は 26.3 のバニラの「クイックアクション」と同じだが、ユーザーが G に決めたので既知として許す（26.3 は1つのキーに複数の割り当てが効く）。
 	 */
 	private void checkKeyConflicts(ClientGameTestContext context) {
 		problems.addAll(context.computeOnClient(client -> {
 			List<String> found = new ArrayList<>();
 			List<KeyMapping> ours = List.of(BulkBreakKeys.TOGGLE, BulkBreakKeys.SHAPE, BulkBreakKeys.SETTINGS);
 			for (KeyMapping other : client.options.keyMappings) {
-				if (ours.contains(other) || other.getName().startsWith("key.debug.")
-						|| (other.getName().equals("key.quickActions"))) {
+				if (ours.contains(other) || other.getName().startsWith("key.debug.")) {
 					continue;
 				}
 				for (KeyMapping mine : ours) {
@@ -253,14 +252,14 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 		singleplayer.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst()
 				.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE)));
 		context.waitFor(client -> client.player.getMainHandItem().is(Items.IRON_PICKAXE), 100);
-		// 本物の G キーを押す。クイックアクションと同じキーでも、一括破壊が切り替わり、画面は開かないこと
-		context.getInput().pressKey(InputConstants.KEY_G);
+		// 本物の V キーを押す。一括破壊が切り替わり、画面は開かないこと
+		context.getInput().pressKey(InputConstants.KEY_V);
 		context.waitTicks(5);
 		if (!context.computeOnClient(client -> ClientBulkBreakState.enabled())) {
-			problems.add("G キーを押してもオンにならない");
+			problems.add("V キーを押してもオンにならない");
 		}
 		if (context.computeOnClient(client -> client.gui.screen() != null)) {
-			problems.add("G キーを押したら画面が開いた（クイックアクション？）");
+			problems.add("V キーを押したら画面が開いた");
 			context.runOnClient(client -> client.gui.setScreen(null));
 		}
 		// H キーでツルハシの候補が次へ進む
@@ -282,7 +281,7 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 		}
 		context.takeScreenshot("bulk_break_hud");
 		checkPreview(context, singleplayer);
-		context.getInput().pressKey(InputConstants.KEY_G);
+		context.getInput().pressKey(InputConstants.KEY_V);
 		context.waitTicks(5);
 		enabled = singleplayer.getServer().computeOnServer(server ->
 				BulkBreakState.get(server.getPlayerList().getPlayers().getFirst()).enabled());
@@ -405,6 +404,35 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 		player.gameMode.destroyBlock(origin);
 		expect(found, "範囲内のつながりで残った安山岩", level.getBlockState(origin.east()).is(Blocks.ANDESITE), true);
 		expect(found, "範囲内のつながりで残った数", countSolid(level, origin), 1);
+		clearPlane(level, origin);
+		clearItems(level, base);
+
+		// 7. つながりの組（決定 #55）：原木と樹皮をはいだ原木と木は同じ組。葉と別の木の原木は壊さない（11.3 #49）
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_AXE));
+		setMode(player, true, SneakMode.PAUSE, BulkShape.connected());
+		level.setBlockAndUpdate(origin, Blocks.OAK_LOG.defaultBlockState());
+		level.setBlockAndUpdate(origin.above(), Blocks.STRIPPED_OAK_LOG.defaultBlockState());
+		level.setBlockAndUpdate(origin.below(), Blocks.OAK_WOOD.defaultBlockState());
+		level.setBlockAndUpdate(origin.east(), Blocks.BIRCH_LOG.defaultBlockState());
+		level.setBlockAndUpdate(origin.west(), Blocks.OAK_LEAVES.defaultBlockState()
+				.setValue(LeavesBlock.PERSISTENT, true));
+		clearItems(level, base);
+		player.gameMode.destroyBlock(origin);
+		expect(found, "樹皮をはいだ原木も壊れる", level.getBlockState(origin.above()).isAir(), true);
+		expect(found, "樹皮のついた木も壊れる", level.getBlockState(origin.below()).isAir(), true);
+		expect(found, "別の木の原木は残る", level.getBlockState(origin.east()).is(Blocks.BIRCH_LOG), true);
+		expect(found, "葉は残る", level.getBlockState(origin.west()).is(Blocks.OAK_LEAVES), true);
+		clearPlane(level, origin);
+
+		// ツルハシのつながり：鉄鉱石と深層岩の鉄鉱石は同じ組。金鉱石は別の組
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+		level.setBlockAndUpdate(origin, Blocks.IRON_ORE.defaultBlockState());
+		level.setBlockAndUpdate(origin.above(), Blocks.DEEPSLATE_IRON_ORE.defaultBlockState());
+		level.setBlockAndUpdate(origin.east(), Blocks.GOLD_ORE.defaultBlockState());
+		clearItems(level, base);
+		player.gameMode.destroyBlock(origin);
+		expect(found, "深層岩の鉄鉱石も壊れる", level.getBlockState(origin.above()).isAir(), true);
+		expect(found, "金鉱石は残る", level.getBlockState(origin.east()).is(Blocks.GOLD_ORE), true);
 		clearPlane(level, origin);
 		clearItems(level, base);
 
