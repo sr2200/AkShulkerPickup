@@ -137,7 +137,8 @@ jar {
 	def projectName = project.name
 	inputs.property "projectName", projectName
 
-	from("LICENSE") {
+	// LICENSE はリポジトリの直下にある
+	from(rootProject.file("../../LICENSE")) {
 		rename { "${it}_$projectName"}
 	}
 }

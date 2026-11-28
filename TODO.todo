@@ -144,6 +144,6 @@ Ak Shulker Picker:
 
   リリース:
     ✔ README.md を書く（機能、操作方法、レシピ、依存 Mod、Mod を外すとピッカーと中身が消えるという注意）：入れ替え、アイテム一覧、一括破壊、設定、テストのコマンドを追記 @done(26-11-28 14:27)
-    ☐ 要確認：ライセンスがそろっていない（LICENSE は LGPL 2.1、fabric.mod.json の license は All-Rights-Reserved）。どちらかに合わせる
+    ✔ ライセンスを LGPL 2.1 にそろえる（fabric.mod.json の license を LGPL-2.1-only にし、jar に LICENSE が入っていなかったのを直す） @done(26-11-28 18:12)
     ✔ アイコン（assets/ak_shulker_picker/icon.png） @done(26-11-21 21:53)
     ✔ ビルドした jar を確認する（Mod Menu と YACL が同梱されていないこと） @done(26-11-21 21:53)

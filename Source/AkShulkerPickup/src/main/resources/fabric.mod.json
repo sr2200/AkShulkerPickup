@@ -8,7 +8,7 @@
 		"akf"
 	],
 	"contact": {},
-	"license": "All-Rights-Reserved",
+	"license": "LGPL-2.1-only",
 	"icon": "assets/ak_shulker_picker/icon.png",
 	"environment": "*",
 	"entrypoints": {
