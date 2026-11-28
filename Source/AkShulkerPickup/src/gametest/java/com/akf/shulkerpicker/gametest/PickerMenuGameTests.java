@@ -9,6 +9,8 @@ import com.akf.shulkerpicker.registry.ModItems;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -18,6 +20,9 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 
 /**
  * 設定画面と中身画面の操作（設計書 4.6、4.7）を、サーバー側のメニューで確かめる。
@@ -148,6 +153,48 @@ public class PickerMenuGameTests {
 		helper.assertTrue(menu.stillValid(player), "開いた直後に無効");
 		player.getInventory().setItem(0, picker.copy());
 		helper.assertTrue(!menu.stillValid(player), "別の ItemStack に置き換わっても有効のまま");
+		helper.succeed();
+	}
+
+	/** 未登録のピッカーは置いたシュルカーの画面とバンドルに入り、登録済みは入らない（5.3、決定 #42）。実際のメニューのクリックで確かめる。 */
+	@GameTest
+	public void pickerIntoShulkerScreenAndBundle(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		BlockPos pos = new BlockPos(2, 1, 2);
+		helper.setBlock(pos, Blocks.SHULKER_BOX);
+		ShulkerBoxBlockEntity box = (ShulkerBoxBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+		ItemStack registered = new ItemStack(ModItems.SHULKER_PICKER);
+		PickerData.setStored(registered, new ItemStack(Items.SHULKER_BOX));
+		player.getInventory().setItem(9, new ItemStack(ModItems.SHULKER_PICKER));
+		player.getInventory().setItem(10, registered);
+		player.getInventory().setItem(11, new ItemStack(Items.BUNDLE));
+		player.getInventory().setItem(12, new ItemStack(ModItems.SHULKER_PICKER));
+		player.getInventory().setItem(13, registered.copy());
+		player.openMenu(box);
+		AbstractContainerMenu menu = player.containerMenu;
+
+		// 未登録：持って箱のスロット 0 に置ける
+		menu.clicked(menuSlot(menu, player, 9), 0, ContainerInput.PICKUP, player);
+		menu.clicked(0, 0, ContainerInput.PICKUP, player);
+		helper.assertTrue(PickerData.isPicker(box.getItem(0)) && menu.getCarried().isEmpty(), "未登録のピッカーが箱に入らない");
+
+		// 登録済み：置こうとしてもカーソルに残る。Shift+クリックでも入らない
+		menu.clicked(menuSlot(menu, player, 10), 0, ContainerInput.PICKUP, player);
+		menu.clicked(1, 0, ContainerInput.PICKUP, player);
+		helper.assertTrue(box.getItem(1).isEmpty() && PickerData.isRegistered(menu.getCarried()), "登録済みのピッカーが箱に入った");
+		menu.clicked(menuSlot(menu, player, 10), 0, ContainerInput.PICKUP, player);
+		menu.clicked(menuSlot(menu, player, 13), 0, ContainerInput.QUICK_MOVE, player);
+		helper.assertTrue(PickerData.isRegistered(player.getInventory().getItem(13)), "Shift+クリックで登録済みのピッカーが箱に入った");
+
+		// バンドルを持って左クリック：未登録は入り、登録済みは入らない
+		menu.clicked(menuSlot(menu, player, 11), 0, ContainerInput.PICKUP, player);
+		menu.clicked(menuSlot(menu, player, 12), 0, ContainerInput.PICKUP, player);
+		helper.assertTrue(player.getInventory().getItem(12).isEmpty(), "未登録のピッカーがバンドルに入らない");
+		menu.clicked(menuSlot(menu, player, 10), 0, ContainerInput.PICKUP, player);
+		helper.assertTrue(PickerData.isRegistered(player.getInventory().getItem(10)), "登録済みのピッカーがバンドルに入った");
+		BundleContents bundle = menu.getCarried().get(DataComponents.BUNDLE_CONTENTS);
+		helper.assertValueEqual(bundle == null ? 0 : bundle.size(), 1, "バンドルの中の数");
+		player.closeContainer();
 		helper.succeed();
 	}
 

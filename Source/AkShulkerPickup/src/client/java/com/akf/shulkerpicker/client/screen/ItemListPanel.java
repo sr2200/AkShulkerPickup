@@ -201,6 +201,11 @@ public final class ItemListPanel {
 		scrollRow = 0;
 	}
 
+	/** 今いちばん上に出している段（GameTest で使う）。 */
+	public int scrollRow() {
+		return scrollRow;
+	}
+
 	/** 今出しているアイテムの数（GameTest で使う）。 */
 	public int shownCount() {
 		return shown.size();

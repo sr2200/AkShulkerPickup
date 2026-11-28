@@ -15,7 +15,8 @@
 			"com.akf.shulkerpicker.gametest.ContainmentClientGameTest",
 			"com.akf.shulkerpicker.gametest.BulkBreakClientGameTest",
 			"com.akf.shulkerpicker.gametest.PersistenceClientGameTest",
-			"com.akf.shulkerpicker.gametest.CompatClientGameTest"
+			"com.akf.shulkerpicker.gametest.CompatClientGameTest",
+			"com.akf.shulkerpicker.gametest.ItemListClientGameTest"
 		]
 	},
 	"depends": {
