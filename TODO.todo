@@ -22,7 +22,7 @@ Ak Shulker Picker:
     ✔ サンプルの Mixin（ExampleMixin, ExampleClientMixin）と、クライアント用の Mixin 設定（modid.client.mixins.json）を消す @done(26-11-21 21:53)
     ✔ Mod Menu と YACL の 26.3 対応版を調べ、repositories と gradle.properties に書く（compileOnly / localRuntime） @done(26-11-21 21:53)
     ✔ fabric.mod.json を書く（depends: fabric-api, minecraft, java / suggests: modmenu, yacl / entrypoints: main, client, modmenu） @done(26-11-21 21:53)
-    ☐ ./gradlew runClient で起動を確認する
+    ✔ ./gradlew runClient で起動を確認する（クライアント GameTest で毎回起動している） @done(26-11-28 14:27)
 
   アイテム:
     ✔ ModDataComponents（stored_shulker, filter, paused）を登録する @done(26-11-21 21:53)
@@ -63,10 +63,10 @@ Ak Shulker Picker:
     ✔ AutoCollector（重ねる → 空きスロット、あふれた分を次のピッカーへ回す） @done(26-11-21 21:53)
     ✔ 一時停止中のピッカーと、画面を開いているピッカーを飛ばす @done(26-11-21 21:53)
     ✔ take()、統計、エンティティを消すか減らす @done(26-11-21 21:53)
-    ☐ 複数のピッカーとオフハンドでの動作を確認する
+    ✔ 複数のピッカーとオフハンドでの動作を確認する（サーバー GameTest slotOrderOffhandFirstAndPausedSkipped） @done(26-11-28 14:27)
     ✔ 満杯のシュルカーの入れ替え（設計書 4.5.2、決定 #39。設定 swapFullShulker、アクションバーと音で知らせる） @done(26-11-22 11:26)
     ✔ 入れ替えのオン／オフをピッカーごとにし、設定画面にボタンを追加（決定 #41。no_swap コンポーネント、Mod 設定 swapFullShulker は削除） @done(26-11-22 16:16)
-    ☐ 手動：入れ替えの動作（メイン→ホットバー→オフハンドの順、インベントリが満杯でも動く、ほかのピッカーに空きがあれば入れ替えない、ボタンでオフにしたピッカーは入れ替えない）
+    ✔ 入れ替えの動作（メイン→ホットバー→オフハンドの順、インベントリが満杯でも動く、ほかのピッカーに空きがあれば入れ替えない、ボタンでオフにしたピッカーは入れ替えない）：サーバー GameTest で自動化 @done(26-11-28 14:27)
 
   設定画面:
     ✔ ExtendedMenuType と PickerMenuData（使った手とスロット番号） @done(26-11-21 21:53)
@@ -98,7 +98,8 @@ Ak Shulker Picker:
     ✔ ServerConfigPayload（参加時と設定変更時に送る）と ClientServerConfig。ツールチップに「サーバー設定で無効」を出す @done(26-11-21 21:53)
     ✔ ModMenuIntegration（YACL があるかを確認する） @done(26-11-21 21:53)
     ✔ YaclConfigScreen @done(26-11-21 21:53)
-    ☐ 3通りで起動を確認する：両方なし / Mod Menu だけ / 両方あり
+    ✔ 3通りで起動を確認する：両方なし / Mod Menu だけ / 両方あり（./gradlew runClientGameTest -Pcompat=none / modmenu / all で、クライアント GameTest がすべて通る） @done(26-11-28 14:27)
+    ☐ 手動：Mod Menu だけのとき、一覧の設定ボタンが無効になっていること（起動は自動で確認済み）
 
   ローカライズ:
     ✔ en_us.json @done(26-11-21 21:53)
@@ -108,13 +109,13 @@ Ak Shulker Picker:
     ✔ クライアント GameTest の実行環境（fabricApi.configureTests、src/gametest、./gradlew runClientGameTest） @done(26-11-22 08:05)
     ✔ クライアント GameTest：英語と日本語で画面の文字が収まること、右上にボタンが無いこと、スクリーンショット（決定 #37） @done(26-11-22 08:05)
     ✔ 翻訳ファイルの単体テスト（キー、形、引数が英語と日本語でそろっている） @done(26-11-22 08:05)
-    ☐ サーバー側の GameTest を有効にする（configureTests の enableGameTests）
+    ✔ サーバー側の GameTest を有効にする（configureTests の enableGameTests） @done(26-11-28 14:27)
     ✔ PickerFilter と AutoCollector の単体テスト（空フィルター、一時停止、画面を開いているときの除外を含む） @done(26-11-21 21:53)
-    ☐ GameTest（ブロックからの登録、W4 の設置、W5 の返却、自動収納、満杯のとき）
-    ☐ 手動：バンドル式の操作 B1〜B5
-    ☐ 手動：設定画面と中身画面の操作、画面を開いているあいだ自動収納が止まること
-    ☐ 手動：ワールドを読み込み直したあとも残ること
-    ☐ 専用サーバーで動作を確認する
+    ✔ サーバー GameTest（PickerServerGameTests）：ブロックからの登録、W4 の設置、W5 の返却、自動収納、満杯と入れ替え、オフハンドの順、一時停止、画面を開いているあいだ、B1〜B5、一括破壊のドロップがピッカーに入る @done(26-11-28 14:27)
+    ☐ 手動：バンドル式の操作 B1〜B5 の手ざわり（音、カーソルの見た目）。動作そのものはサーバー GameTest bundleStyleOperations で確認済み
+    ☐ 手動：設定画面と中身画面の操作（画面を開いているあいだ自動収納が止まることは、サーバー GameTest openScreenPausesThatPicker で確認済み）
+    ✔ ワールドを読み込み直したあとも残ること（クライアント GameTest PersistenceClientGameTest。一括破壊は入り直すとオフになることも確認） @done(26-11-28 14:27)
+    ☐ 手動：専用サーバーに別のクライアントから接続して確かめる（専用サーバーでの起動と動作は ./gradlew runGameTest で確認済み。run/eula.txt はまだ false のまま）
 
   一括破壊（設計書 4.11、決定 #43）:
     ✔ 設計書に一括破壊を書く（4.11、5.4、7章、8章、9〜11章） @done(26-11-28 13:37)
@@ -140,6 +141,7 @@ Ak Shulker Picker:
     ☐ 手動：G と H のキーと割り当ての変更、HUD、スニーク中の動き3通り、枠と実際に壊れるブロック、木・鉱脈・建材の壁、パーティクルと音、マルチプレイ
 
   リリース:
-    ☐ README.md を書く（機能、操作方法、レシピ、依存 Mod、Mod を外すとピッカーと中身が消えるという注意）
+    ✔ README.md を書く（機能、操作方法、レシピ、依存 Mod、Mod を外すとピッカーと中身が消えるという注意）：入れ替え、アイテム一覧、一括破壊、設定、テストのコマンドを追記 @done(26-11-28 14:27)
+    ☐ 要確認：ライセンスがそろっていない（LICENSE は LGPL 2.1、fabric.mod.json の license は All-Rights-Reserved）。どちらかに合わせる
     ✔ アイコン（assets/ak_shulker_picker/icon.png） @done(26-11-21 21:53)
     ✔ ビルドした jar を確認する（Mod Menu と YACL が同梱されていないこと） @done(26-11-21 21:53)

@@ -56,11 +56,12 @@ loom {
 
 // GameTest 用のソースセット src/gametest（設計書 10章）
 // ./gradlew runClientGameTest → クライアントを起動して画面の文字を確かめ、スクリーンショットを残す
+// ./gradlew runGameTest       → サーバーで登録・解除・自動収納・一括破壊を確かめる
 fabricApi {
 	configureTests {
 		createSourceSet = true
 		modId = 'ak_shulker_picker_gametest'
-		enableGameTests = false
+		enableGameTests = true
 		enableClientGameTests = true
 		eula = true
 	}
@@ -77,8 +78,15 @@ dependencies {
 	// 任意の連携。コンパイルと開発時の起動にだけ使い、jar には同梱しない（設計書 6章）
 	clientCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
 	clientCompileOnly "dev.isxander:yet-another-config-lib:${project.yacl_version}"
-	localRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
-	localRuntime "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+	// 開発時に入れる任意の連携 Mod。-Pcompat=none / modmenu / all（既定）で切り替え、
+	// 「両方なし / Mod Menu だけ / 両方あり」の3通りで起動を確かめる（設計書 6章、10章）
+	def compat = providers.gradleProperty('compat').getOrElse('all')
+	if (compat == 'modmenu' || compat == 'all') {
+		localRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
+	}
+	if (compat == 'all') {
+		localRuntime "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+	}
 
 	// 単体テスト（設計書 10章）
 	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"

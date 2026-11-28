@@ -3,7 +3,7 @@
 	"id": "ak_shulker_picker",
 	"version": "${version}",
 	"name": "Ak Shulker Picker",
-	"description": "Picked-up items go straight into the shulker box registered to your Shulker Picker.",
+	"description": "Picked-up items go straight into the shulker box registered to your Shulker Picker. Pickaxes, shovels and axes can also break many blocks at once.",
 	"authors": [
 		"akf"
 	],
