@@ -99,7 +99,7 @@ Ak Shulker Picker:
     ✔ ModMenuIntegration（YACL があるかを確認する） @done(26-11-21 21:53)
     ✔ YaclConfigScreen @done(26-11-21 21:53)
     ✔ 3通りで起動を確認する：両方なし / Mod Menu だけ / 両方あり（./gradlew runClientGameTest -Pcompat=none / modmenu / all で、クライアント GameTest がすべて通る） @done(26-11-28 14:27)
-    ☐ 手動：Mod Menu だけのとき、一覧の設定ボタンが無効になっていること（起動は自動で確認済み）
+    ✔ Mod Menu だけのとき設定画面のファクトリーが null を返す（＝設定ボタンが無効）、両方あれば YACL の画面が開く（クライアント GameTest CompatClientGameTest を3通りで実行） @done(26-11-28 14:34)
 
   ローカライズ:
     ✔ en_us.json @done(26-11-21 21:53)
@@ -113,7 +113,8 @@ Ak Shulker Picker:
     ✔ PickerFilter と AutoCollector の単体テスト（空フィルター、一時停止、画面を開いているときの除外を含む） @done(26-11-21 21:53)
     ✔ サーバー GameTest（PickerServerGameTests）：ブロックからの登録、W4 の設置、W5 の返却、自動収納、満杯と入れ替え、オフハンドの順、一時停止、画面を開いているあいだ、B1〜B5、一括破壊のドロップがピッカーに入る @done(26-11-28 14:27)
     ☐ 手動：バンドル式の操作 B1〜B5 の手ざわり（音、カーソルの見た目）。動作そのものはサーバー GameTest bundleStyleOperations で確認済み
-    ☐ 手動：設定画面と中身画面の操作（画面を開いているあいだ自動収納が止まることは、サーバー GameTest openScreenPausesThatPicker で確認済み）
+    ✔ 設定画面と中身画面の操作：登録スロット、見本スロット（置く・重複・Shift+クリックで消す）、Shift+クリックの振り分け、ボタン、ロック、閉じても複製しない、stillValid（サーバー GameTest PickerMenuGameTests）。画面を開いているあいだ自動収納が止まること（openScreenPausesThatPicker） @done(26-11-28 14:34)
+    ☐ 手動：設定画面と中身画面を実際のマウスで触った手ざわり（見た目はクライアント GameTest のスクリーンショットで確認済み）
     ✔ ワールドを読み込み直したあとも残ること（クライアント GameTest PersistenceClientGameTest。一括破壊は入り直すとオフになることも確認） @done(26-11-28 14:27)
     ☐ 手動：専用サーバーに別のクライアントから接続して確かめる（専用サーバーでの起動と動作は ./gradlew runGameTest で確認済み。run/eula.txt はまだ false のまま）
 

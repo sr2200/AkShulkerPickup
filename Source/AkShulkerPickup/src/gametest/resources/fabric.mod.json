@@ -6,14 +6,16 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": [
-			"com.akf.shulkerpicker.gametest.PickerServerGameTests"
+			"com.akf.shulkerpicker.gametest.PickerServerGameTests",
+			"com.akf.shulkerpicker.gametest.PickerMenuGameTests"
 		],
 		"fabric-client-gametest": [
 			"com.akf.shulkerpicker.gametest.ScreenTextClientGameTest",
 			"com.akf.shulkerpicker.gametest.IconClientGameTest",
 			"com.akf.shulkerpicker.gametest.ContainmentClientGameTest",
 			"com.akf.shulkerpicker.gametest.BulkBreakClientGameTest",
-			"com.akf.shulkerpicker.gametest.PersistenceClientGameTest"
+			"com.akf.shulkerpicker.gametest.PersistenceClientGameTest",
+			"com.akf.shulkerpicker.gametest.CompatClientGameTest"
 		]
 	},
 	"depends": {

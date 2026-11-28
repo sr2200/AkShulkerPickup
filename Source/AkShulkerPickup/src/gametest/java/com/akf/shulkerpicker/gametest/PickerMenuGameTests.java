@@ -1,0 +1,191 @@
+package com.akf.shulkerpicker.gametest;
+
+import com.akf.shulkerpicker.logic.PickerData;
+import com.akf.shulkerpicker.menu.PickerContentsMenu;
+import com.akf.shulkerpicker.menu.PickerMenuData;
+import com.akf.shulkerpicker.menu.PickerMenus;
+import com.akf.shulkerpicker.menu.ShulkerPickerMenu;
+import com.akf.shulkerpicker.registry.ModItems;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/**
+ * 設定画面と中身画面の操作（設計書 4.6、4.7）を、サーバー側のメニューで確かめる。
+ * 登録スロット、見本スロット、Shift+クリックの振り分け、ボタン、ピッカーのスロットのロック、閉じたときに複製しないこと。
+ */
+public class PickerMenuGameTests {
+	@GameTest
+	public void settingsMenuOperations(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack picker = new ItemStack(ModItems.SHULKER_PICKER);
+		player.getInventory().setItem(0, picker);
+		ItemStack shulker = new ItemStack(Items.DYED_SHULKER_BOX.red());
+		List<ItemStack> contents = new ArrayList<>(PickerData.getContents(shulker));
+		contents.set(0, new ItemStack(Items.DIAMOND, 2));
+		PickerData.setContents(shulker, contents);
+		player.getInventory().setItem(10, shulker);
+		player.getInventory().setItem(11, new ItemStack(Items.COBBLESTONE, 5));
+
+		PickerMenus.openSettings(player, PickerMenuData.of(player, InteractionHand.MAIN_HAND));
+		helper.assertTrue(player.containerMenu instanceof ShulkerPickerMenu, "設定画面が開かない");
+		ShulkerPickerMenu menu = (ShulkerPickerMenu) player.containerMenu;
+
+		// インベントリのシュルカーを Shift+クリック → 登録スロットへ（登録）
+		menu.clicked(menuSlot(menu, player, 10), 0, ContainerInput.QUICK_MOVE, player);
+		menu.broadcastChanges();
+		helper.assertTrue(PickerData.getStored(held(player)).is(Items.DYED_SHULKER_BOX.red()), "Shift+クリックで登録されない");
+		helper.assertTrue(player.getInventory().getItem(10).isEmpty(), "登録したシュルカーがインベントリに残った");
+
+		// シュルカー以外を Shift+クリック → 見本スロットへコピー（実物は減らない）
+		menu.clicked(menuSlot(menu, player, 11), 0, ContainerInput.QUICK_MOVE, player);
+		menu.broadcastChanges();
+		helper.assertTrue(PickerData.getFilter(held(player)).get(0).is(Items.COBBLESTONE), "Shift+クリックで見本に入らない");
+		helper.assertValueEqual(player.getInventory().getItem(11).getCount(), 5, "見本にしたアイテムの実物の数");
+
+		// カーソルのアイテムで見本スロットをクリック → コピーを置く。カーソルは減らない
+		menu.setCarried(new ItemStack(Items.DIRT, 3));
+		menu.clicked(ShulkerPickerMenu.FILTER_START + 3, 0, ContainerInput.PICKUP, player);
+		helper.assertValueEqual(menu.getCarried().getCount(), 3, "見本を置いたあとのカーソル");
+		// 重複は置けない
+		menu.setCarried(new ItemStack(Items.COBBLESTONE));
+		menu.clicked(ShulkerPickerMenu.FILTER_START + 4, 0, ContainerInput.PICKUP, player);
+		menu.setCarried(ItemStack.EMPTY);
+		menu.broadcastChanges();
+		List<ItemStack> filter = PickerData.getFilter(held(player));
+		helper.assertTrue(filter.get(3).is(Items.DIRT) && filter.get(3).getCount() == 1, "見本スロット 3 が土になっていない: " + filter);
+		helper.assertTrue(filter.get(4).isEmpty(), "重複した見本が置けてしまった: " + filter);
+
+		// 見本スロットを Shift+クリック → 空にする
+		menu.clicked(ShulkerPickerMenu.FILTER_START + 3, 0, ContainerInput.QUICK_MOVE, player);
+		menu.broadcastChanges();
+		helper.assertTrue(PickerData.getFilter(held(player)).get(3).isEmpty(), "Shift+クリックで見本が消えない");
+
+		// ボタン：オン／オフ、入れ替え
+		menu.clickMenuButton(player, ShulkerPickerMenu.BUTTON_TOGGLE);
+		helper.assertTrue(PickerData.isPaused(held(player)), "オン／オフのボタンで一時停止にならない");
+		menu.clickMenuButton(player, ShulkerPickerMenu.BUTTON_TOGGLE);
+		helper.assertTrue(!PickerData.isPaused(held(player)), "もう一度押しても動作中に戻らない");
+		menu.clickMenuButton(player, ShulkerPickerMenu.BUTTON_SWAP);
+		helper.assertTrue(!PickerData.swapsFull(held(player)), "入れ替えのボタンでオフにならない");
+
+		// ピッカーのスロットはロック：クリックでも数字キーの入れ替えでも動かない
+		menu.clicked(menuSlot(menu, player, 0), 0, ContainerInput.PICKUP, player);
+		helper.assertTrue(menu.getCarried().isEmpty() && PickerData.isPicker(player.getInventory().getItem(0)), "ロックしたピッカーを持てた");
+		menu.clicked(menuSlot(menu, player, 11), 0, ContainerInput.SWAP, player);
+		helper.assertTrue(PickerData.isPicker(player.getInventory().getItem(0)), "数字キーでロックしたピッカーが動いた");
+
+		// 登録スロットを Shift+クリック → 解除してインベントリへ
+		menu.clicked(ShulkerPickerMenu.REGISTER_SLOT, 0, ContainerInput.QUICK_MOVE, player);
+		menu.broadcastChanges();
+		helper.assertTrue(!PickerData.isRegistered(held(player)), "Shift+クリックで解除されない");
+		helper.assertValueEqual(count(player, Items.DYED_SHULKER_BOX.red()), 1, "インベントリに戻ったシュルカー");
+
+		// 閉じても複製しない
+		player.closeContainer();
+		helper.assertValueEqual(count(player, Items.DYED_SHULKER_BOX.red()), 1, "閉じたあとのシュルカー（複製）");
+		helper.assertValueEqual(count(player, Items.COBBLESTONE), 5, "閉じたあとの丸石");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void contentsMenuOperations(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack shulker = new ItemStack(Items.SHULKER_BOX);
+		List<ItemStack> contents = new ArrayList<>(PickerData.getContents(shulker));
+		contents.set(0, new ItemStack(Items.DIAMOND, 7));
+		PickerData.setContents(shulker, contents);
+		ItemStack picker = new ItemStack(ModItems.SHULKER_PICKER);
+		PickerData.setStored(picker, shulker);
+		player.getInventory().setItem(0, picker);
+		player.getInventory().setItem(12, new ItemStack(Items.IRON_INGOT, 9));
+		player.getInventory().setItem(13, new ItemStack(Items.DYED_SHULKER_BOX.blue()));
+
+		PickerMenus.openContents(player, PickerMenuData.of(player, InteractionHand.MAIN_HAND));
+		helper.assertTrue(player.containerMenu instanceof PickerContentsMenu, "中身画面が開かない");
+		PickerContentsMenu menu = (PickerContentsMenu) player.containerMenu;
+
+		// 中身のダイヤを Shift+クリック → インベントリへ
+		menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
+		// インベントリの鉄を Shift+クリック → 中身へ
+		menu.clicked(menuSlot(menu, player, 12), 0, ContainerInput.QUICK_MOVE, player);
+		// シュルカーボックスは中身に入らない
+		menu.clicked(menuSlot(menu, player, 13), 0, ContainerInput.QUICK_MOVE, player);
+		menu.broadcastChanges();
+
+		List<ItemStack> now = PickerData.getContents(PickerData.getStored(held(player)));
+		helper.assertValueEqual(countIn(now, Items.DIAMOND), 0, "中身に残ったダイヤ");
+		helper.assertValueEqual(countIn(now, Items.IRON_INGOT), 9, "中身に入った鉄");
+		helper.assertValueEqual(countIn(now, Items.DYED_SHULKER_BOX.blue()), 0, "中身に入ったシュルカー");
+		helper.assertValueEqual(count(player, Items.DIAMOND), 7, "インベントリのダイヤ");
+
+		// 閉じても中身をプレイヤーに返さない（複製しない）
+		player.closeContainer();
+		helper.assertValueEqual(count(player, Items.IRON_INGOT), 0, "閉じたあとにインベントリに出た鉄（複製）");
+		helper.assertValueEqual(count(player, Items.DIAMOND), 7, "閉じたあとのダイヤ");
+		helper.assertValueEqual(countIn(PickerData.getContents(PickerData.getStored(held(player))), Items.IRON_INGOT), 9, "閉じたあとの中身の鉄");
+		helper.succeed();
+	}
+
+	/** 開いたあとにピッカーが置き換わったら、画面は無効になる（stillValid。4.6.4）。 */
+	@GameTest
+	public void replacedPickerInvalidatesMenu(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack picker = new ItemStack(ModItems.SHULKER_PICKER);
+		PickerData.setStored(picker, new ItemStack(Items.SHULKER_BOX));
+		player.getInventory().setItem(0, picker);
+		PickerMenus.openContents(player, PickerMenuData.of(player, InteractionHand.MAIN_HAND));
+		AbstractContainerMenu menu = player.containerMenu;
+		helper.assertTrue(menu.stillValid(player), "開いた直後に無効");
+		player.getInventory().setItem(0, picker.copy());
+		helper.assertTrue(!menu.stillValid(player), "別の ItemStack に置き換わっても有効のまま");
+		helper.succeed();
+	}
+
+	// ---- 補助 ----
+
+	@SuppressWarnings("removal")
+	private static ServerPlayer player(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.getInventory().clearContent();
+		player.getInventory().setSelectedSlot(0);
+		return player;
+	}
+
+	private static ItemStack held(ServerPlayer player) {
+		return player.getInventory().getItem(0);
+	}
+
+	/** プレイヤーインベントリの番号から、メニューのスロット番号を探す。 */
+	private static int menuSlot(AbstractContainerMenu menu, ServerPlayer player, int inventoryIndex) {
+		for (Slot slot : menu.slots) {
+			if (slot.container == player.getInventory() && slot.getContainerSlot() == inventoryIndex) {
+				return slot.index;
+			}
+		}
+		throw new IllegalArgumentException("no slot for inventory " + inventoryIndex);
+	}
+
+	private static int count(ServerPlayer player, Item item) {
+		int n = 0;
+		for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+			if (player.getInventory().getItem(i).is(item)) {
+				n += player.getInventory().getItem(i).getCount();
+			}
+		}
+		return n;
+	}
+
+	private static int countIn(List<ItemStack> stacks, Item item) {
+		return stacks.stream().filter(s -> s.is(item)).mapToInt(ItemStack::getCount).sum();
+	}
+}
