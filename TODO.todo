@@ -39,7 +39,7 @@ Ak Shulker Picker:
     ✔ 詰まり具合のバー（isBarVisible / getBarWidth / getBarColor。バンドルと同じ色） @done(26-11-22 08:55)
     ✔ item model の条件 ak_shulker_picker:full をクライアントで登録し、満杯のアイコン shulker_picker_full に切り替える @done(26-11-22 08:55)
     ✔ PickerData の詰まり具合と満杯の判定の単体テスト、アイコンとバーのクライアント GameTest @done(26-11-22 08:55)
-    ☐ 実際にプレイして、自動収納で満杯になったときにアイコンとバーが切り替わることを確かめる
+    ✔ 実際にプレイして、自動収納で満杯になったときにアイコンとバーが切り替わることを確かめる
     ✔ 未登録のピッカーだけをシュルカーとバンドルに入れられるようにする（設計書 5.3、決定 #42）：設計書を更新する @done(26-11-22 19:20)
     ✔ ShulkerBoxSlotMixin と BundleContentsMixin、B2 をその場で登録済みにしない判定、登録済みのピッカー入りのシュルカーだけ登録を拒む @done(26-11-22 19:20)
     ✔ 入れ子の検索の単体テスト、シュルカーとバンドルへの出し入れのクライアント GameTest @done(26-11-22 19:20)
@@ -115,6 +115,29 @@ Ak Shulker Picker:
     ☐ 手動：設定画面と中身画面の操作、画面を開いているあいだ自動収納が止まること
     ☐ 手動：ワールドを読み込み直したあとも残ること
     ☐ 専用サーバーで動作を確認する
+
+  一括破壊（設計書 4.11、決定 #43）:
+    ✔ 設計書に一括破壊を書く（4.11、5.4、7章、8章、9〜11章） @done(26-11-28 13:37)
+    ✔ 一括破壊の見直し（決定 #50：キーは G の1つ、壊し方と範囲は設定、スニーク中の動き、枠、硬さの差）を設計書に書く @done(26-11-28 13:45)
+    ✔ H キーで壊し方の候補を切り替える形に直す（決定 #50） @done(26-11-28 13:46)
+    ✔ 壊し方「範囲内のつながり」（connected_area）を設計書に足す（決定 #51） @done(26-11-28 13:47)
+    ✔ 何層もまとめて掘る候補（ツルハシに 3×3×3・5×5×5）と上限の既定 125 を設計書に書く（決定 #52） @done(26-11-28 13:49)
+    ✔ 範囲をマス目で決める設定画面と起点の位置を設計書に書く（4.11.8、決定 #53・#54） @done(26-11-28 13:54)
+    ✔ 既定のキー G / H / J がバニラとぶつからないか確かめる（11.2 #45。GameTest で本物のキーを押して確認） @done(26-11-28 14:18)
+    ☐ 要確認：G はバニラ 26.3 の「クイックアクション」と同じキー（両方動く。サーバーにクイックアクションが無ければ何も開かない）。おすすめ案で G のまま。変えるなら BulkBreakKeys と設計書 4.11.1 を直す
+    ✔ ToolKind、BulkShape、BulkBreakRules、BulkBreakTargets（つながり・範囲・範囲内のつながり。ワールドに依存しない形）と単体テスト @done(26-11-28 14:15)
+    ✔ ModConfig に bulkBreakEnabled / MaxBlocks / GatherDrops / HardnessMargin / Sneak / Preview と道具ごとの bulkBreakPickaxe・Shovel・Axe（候補 1〜5個と selected。範囲は cells と depth）を足す（範囲外と知らない値の扱い） @done(26-11-28 14:15)
+    ✔ BulkBreakModePayload と BulkBreakState（切断で消す）、ServerConfigPayload に bulkBreakEnabled / MaxBlocks / HardnessMargin を足す @done(26-11-28 14:15)
+    ✔ BulkBreakHandler（BEFORE / AFTER / CANCELED、処理中の印、止める条件、自分へのパーティクル） @done(26-11-28 14:15)
+    ✔ DropGatherer（ENTITY_LOAD で覚え、足元へ移す。ティックの終わりに捨てる） @done(26-11-28 14:15)
+    ✔ 除外タグ bulk_break_excluded.json @done(26-11-28 14:15)
+    ✔ クライアント：BulkBreakKeys、ClientBulkBreakState、BulkBreakHud、アクションバーの表示 @done(26-11-28 14:15)
+    ✔ クライアント：BulkBreakSettingsScreen（道具のタブ、候補、壊し方、9×9 のマス目とドラッグ、右クリックで起点を移す、奥行きのゲージ、壊す数）とクライアント GameTest @done(26-11-28 14:15)
+    ✔ クライアント：BulkBreakPreview（枠。バニラの1ティックごとの Gizmo で描く。変わったときだけ求め直す） @done(26-11-28 14:15)
+    ✔ 翻訳キー（key / hud / bulk_shape / message）を en_us と ja_jp に足し、翻訳ファイルのテストに key.category の例外を足す @done(26-11-28 14:15)
+    ✔ YACL の設定画面に一括破壊の項目を足す（壊し方を編集ボタン、スニーク中の動き、枠、上限、硬さの差、ドロップ。保存したらサーバーへ送る） @done(26-11-28 14:15)
+    ✔ クライアント GameTest（BulkBreakClientGameTest）：設定画面の文字と配置、マス目のクリック、状態の送信、HUD、枠、実際に壊した数、耐久値と壊れる手前で止まる、チェストと黒曜石を巻き込まない、スニーク、つながり、ドロップが足元に集まる @done(26-11-28 14:15)
+    ☐ 手動：G と H のキーと割り当ての変更、HUD、スニーク中の動き3通り、枠と実際に壊れるブロック、木・鉱脈・建材の壁、パーティクルと音、マルチプレイ
 
   リリース:
     ☐ README.md を書く（機能、操作方法、レシピ、依存 Mod、Mod を外すとピッカーと中身が消えるという注意）

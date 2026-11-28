@@ -1,0 +1,138 @@
+package com.akf.shulkerpicker.bulkbreak;
+
+import com.akf.shulkerpicker.config.ModConfig;
+import com.akf.shulkerpicker.logic.PickerFeedback;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LevelEvent;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * 一括破壊（設計書 4.11.5・4.11.7）。Fabric API の PlayerBlockBreakEvents から呼ぶ。Mixin は使わない。
+ * 一緒に壊すブロックは {@code ServerPlayerGameMode#destroyBlock} で1つずつ壊し、耐久値・満腹度・幸運・統計・保護はバニラに任せる。
+ *
+ * <p>AFTER は、起点のブロックを消した直後、起点のドロップと耐久値の減りより前に呼ばれる。そのため耐久値は起点の分を残して止め、
+ * 起点のドロップは DropGatherer があとから見張って集める。
+ */
+public final class BulkBreakHandler {
+	/** 自分にも音を送る数。これより後はパーティクルだけにする（同じティックに大量の音が重なるため）。 */
+	private static final int SOUND_LIMIT = 4;
+
+	/** 一括破壊の処理中の印。このあいだの破壊では一括破壊を始めない。 */
+	private static boolean breaking;
+	private static Pending pending;
+
+	/** BEFORE で覚えた起点の情報。 */
+	private record Pending(ServerPlayer player, BlockPos pos, BlockState state, ToolKind kind, BulkShape shape, ItemStack tool,
+			float hardness, Direction look, Direction horizontal) {
+	}
+
+	private BulkBreakHandler() {
+	}
+
+	public static boolean before(Level level, Player player, BlockPos pos, BlockState state, BlockEntity blockEntity) {
+		if (breaking || level.isClientSide() || !(player instanceof ServerPlayer serverPlayer) || !(level instanceof ServerLevel serverLevel)) {
+			return true;
+		}
+		pending = null;
+		if (!ModConfig.bulkBreakEnabled()) {
+			return true;
+		}
+		BulkBreakMode mode = BulkBreakState.get(player);
+		if (!mode.activeFor(player.isShiftKeyDown())) {
+			return true;
+		}
+		ItemStack tool = player.getMainHandItem();
+		ToolKind kind = BulkBreakRules.originKind(tool, state);
+		if (kind == null) {
+			return true;
+		}
+		BulkShape shape = mode.shape(kind);
+		pending = new Pending(serverPlayer, pos.immutable(), state, kind, shape, tool, state.getDestroySpeed(level, pos),
+				Direction.orderedByNearest(player)[0], player.getDirection());
+		DropGatherer.start(serverLevel);
+		return true;
+	}
+
+	public static void after(Level level, Player player, BlockPos pos, BlockState state, BlockEntity blockEntity) {
+		Pending p = pending;
+		if (p == null || p.player() != player || !p.pos().equals(pos) || !(level instanceof ServerLevel serverLevel)) {
+			return;
+		}
+		pending = null;
+		try {
+			run(serverLevel, p);
+		} finally {
+			DropGatherer.finish(p.player(), p.pos(), ModConfig.bulkBreakGatherDrops());
+		}
+	}
+
+	public static void canceled(Level level, Player player, BlockPos pos, BlockState state, BlockEntity blockEntity) {
+		if (pending != null && pending.player() == player) {
+			pending = null;
+			DropGatherer.cancel();
+		}
+	}
+
+	/** ティックの終わりに、残っているものを捨てる（念のため）。 */
+	public static void endTick() {
+		if (!breaking) {
+			pending = null;
+			if (DropGatherer.active()) {
+				DropGatherer.cancel();
+			}
+		}
+	}
+
+	private static void run(ServerLevel level, Pending p) {
+		ServerPlayer player = p.player();
+		int limit = ModConfig.bulkBreakMaxBlocks() - 1;
+		double margin = ModConfig.bulkBreakHardnessMargin();
+		List<BlockPos> targets = BulkBreakTargets.collect(p.pos(), p.shape(), p.look(), p.horizontal(), limit,
+				pos -> level.isLoaded(pos) && level.getWorldBorder().isWithinBounds(pos) && level.mayInteract(player, pos)
+						&& BulkBreakRules.canBreakTogether(level, pos, level.getBlockState(pos), p.state(), p.kind(), p.tool(),
+								p.shape().type(), p.hardness(), margin));
+		if (targets.isEmpty()) {
+			return;
+		}
+		int broken = 0;
+		breaking = true;
+		try {
+			for (BlockPos pos : targets) {
+				if (player.isRemoved() || !player.isAlive() || player.hasDisconnected()) {
+					break;
+				}
+				ItemStack held = player.getMainHandItem();
+				if (held != p.tool() || held.isEmpty()) {
+					break;
+				}
+				// 起点の分の耐久値は、AFTER のあと（バニラの mineBlock）で減る。その1つも残して、道具が壊れないようにする
+				if (held.isDamageableItem() && held.getDamageValue() + 2 >= held.getMaxDamage()) {
+					PickerFeedback.message(player, "bulk_break_stopped_durability");
+					break;
+				}
+				BlockState state = level.getBlockState(pos);
+				if (state.isAir()) {
+					continue;
+				}
+				if (player.gameMode.destroyBlock(pos)) {
+					// バニラは壊したプレイヤー自身には壊れる見た目を送らないので、送る（4.11.5）
+					int event = broken < SOUND_LIMIT ? LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK : LevelEvent.PARTICLES_DESTROY_BLOCK;
+					player.connection.send(new ClientboundLevelEventPacket(event, pos, Block.getId(state), false));
+					broken++;
+				}
+			}
+		} finally {
+			breaking = false;
+		}
+	}
+}

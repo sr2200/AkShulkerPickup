@@ -4,10 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.akf.shulkerpicker.bulkbreak.BulkShape;
+import com.akf.shulkerpicker.bulkbreak.SneakMode;
+import com.akf.shulkerpicker.bulkbreak.ToolKind;
+import com.akf.shulkerpicker.bulkbreak.ToolShapes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -87,5 +92,56 @@ class ModConfigTest {
 		assertTrue(ModConfig.matchComponents());
 		assertFalse(ModConfig.showTooltipContents());
 		assertTrue(ModConfig.itemListBeside());
+	}
+
+	@Test
+	void bulkBreakDefaults() throws IOException {
+		Path file = dir.resolve(ModConfig.FILE_NAME);
+		Files.writeString(file, "{}", StandardCharsets.UTF_8);
+		assertEquals(ModConfig.LoadResult.LOADED, ModConfig.load(file));
+		assertTrue(ModConfig.bulkBreakEnabled());
+		assertEquals(125, ModConfig.bulkBreakMaxBlocks());
+		assertTrue(ModConfig.bulkBreakGatherDrops());
+		assertEquals(3.0, ModConfig.bulkBreakHardnessMargin());
+		assertEquals(SneakMode.PAUSE, ModConfig.bulkBreakSneak());
+		assertTrue(ModConfig.bulkBreakPreview());
+		assertEquals(ToolShapes.defaults(ToolKind.PICKAXE), ModConfig.toolShapes(ToolKind.PICKAXE));
+		// ツルハシの既定は 3×3×1 → 3×3×3 → 5×5×5 → つながり、シャベルは1層（決定 #52）
+		assertEquals(List.of(BulkShape.rect(3, 3, 1), BulkShape.rect(3, 3, 3), BulkShape.rect(5, 5, 5), BulkShape.connected()),
+				ModConfig.toolShapes(ToolKind.PICKAXE).shapes());
+		assertEquals(BulkShape.Type.CONNECTED, ModConfig.toolShapes(ToolKind.AXE).current().type());
+		assertTrue(ModConfig.toolShapes(ToolKind.SHOVEL).shapes().stream().allMatch(s -> s.depth() == 1));
+	}
+
+	@Test
+	void bulkBreakValuesAreClamped() throws IOException {
+		Path file = dir.resolve(ModConfig.FILE_NAME);
+		Files.writeString(file, "{\"bulkBreakMaxBlocks\": 5000, \"bulkBreakHardnessMargin\": -2, \"bulkBreakSneak\": \"sometimes\"}",
+				StandardCharsets.UTF_8);
+		assertEquals(ModConfig.LoadResult.LOADED, ModConfig.load(file));
+		assertEquals(729, ModConfig.bulkBreakMaxBlocks());
+		assertEquals(0.0, ModConfig.bulkBreakHardnessMargin());
+		assertEquals(SneakMode.PAUSE, ModConfig.bulkBreakSneak());
+	}
+
+	@Test
+	void bulkBreakRoundTrip() throws IOException {
+		Path file = dir.resolve(ModConfig.FILE_NAME);
+		ToolShapes shapes = new ToolShapes(1, List.of(BulkShape.connected(),
+				BulkShape.rect(5, 3, 9).withOrigin(4, 5).withType(BulkShape.Type.CONNECTED_AREA)));
+		ModConfig.setToolShapes(ToolKind.SHOVEL, shapes);
+		ModConfig.setBulkBreakSneak(SneakMode.ONLY);
+		ModConfig.setBulkBreakMaxBlocks(200);
+		ModConfig.setBulkBreakPreview(false);
+		ModConfig.save(file);
+		ModConfig.setToolShapes(ToolKind.SHOVEL, ToolShapes.defaults(ToolKind.SHOVEL));
+		ModConfig.setBulkBreakSneak(SneakMode.PAUSE);
+
+		assertEquals(ModConfig.LoadResult.LOADED, ModConfig.load(file));
+		assertEquals(shapes, ModConfig.toolShapes(ToolKind.SHOVEL));
+		assertEquals(SneakMode.ONLY, ModConfig.bulkBreakSneak());
+		assertEquals(200, ModConfig.bulkBreakMaxBlocks());
+		assertFalse(ModConfig.bulkBreakPreview());
+		assertTrue(Files.readString(file, StandardCharsets.UTF_8).contains("\"bulkBreakShovel\""));
 	}
 }

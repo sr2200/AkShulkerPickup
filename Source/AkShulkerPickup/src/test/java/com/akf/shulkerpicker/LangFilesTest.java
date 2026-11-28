@@ -22,7 +22,8 @@ import org.junit.jupiter.api.Test;
 /** 翻訳ファイル（設計書 7.5）。英語と日本語でキーと引数がそろっていること。 */
 class LangFilesTest {
 	private static final Pattern KEY = Pattern.compile(
-			"(item|tooltip|message|container|button|config|command)\\." + AkShulkerPicker.MOD_ID + "\\.[A-Za-z0-9_.]+");
+			"(item|tooltip|message|container|button|config|command|key|key\\.category|hud|screen|bulk_shape)\\." + AkShulkerPicker.MOD_ID
+					+ "\\.[A-Za-z0-9_.]+");
 	/** %s、%1$s など。%% は数えない。 */
 	private static final Pattern ARG = Pattern.compile("%(?:(\\d+)\\$)?s");
 

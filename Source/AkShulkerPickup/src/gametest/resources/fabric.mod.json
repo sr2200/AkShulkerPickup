@@ -8,7 +8,8 @@
 		"fabric-client-gametest": [
 			"com.akf.shulkerpicker.gametest.ScreenTextClientGameTest",
 			"com.akf.shulkerpicker.gametest.IconClientGameTest",
-			"com.akf.shulkerpicker.gametest.ContainmentClientGameTest"
+			"com.akf.shulkerpicker.gametest.ContainmentClientGameTest",
+			"com.akf.shulkerpicker.gametest.BulkBreakClientGameTest"
 		]
 	},
 	"depends": {

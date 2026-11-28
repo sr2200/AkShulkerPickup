@@ -1,6 +1,10 @@
 package com.akf.shulkerpicker.config;
 
 import com.akf.shulkerpicker.AkShulkerPicker;
+import com.akf.shulkerpicker.bulkbreak.BulkBreakRules;
+import com.akf.shulkerpicker.bulkbreak.SneakMode;
+import com.akf.shulkerpicker.bulkbreak.ToolKind;
+import com.akf.shulkerpicker.bulkbreak.ToolShapes;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -11,6 +15,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
 
 /**
@@ -24,6 +33,12 @@ public final class ModConfig {
 	public static final boolean DEFAULT_MATCH_COMPONENTS = false;
 	public static final boolean DEFAULT_SHOW_TOOLTIP_CONTENTS = true;
 	public static final boolean DEFAULT_ITEM_LIST_BESIDE = false;
+	public static final boolean DEFAULT_BULK_BREAK_ENABLED = true;
+	public static final int DEFAULT_BULK_BREAK_MAX_BLOCKS = 125;
+	public static final boolean DEFAULT_BULK_BREAK_GATHER_DROPS = true;
+	public static final double DEFAULT_BULK_BREAK_HARDNESS_MARGIN = 3.0;
+	public static final SneakMode DEFAULT_BULK_BREAK_SNEAK = SneakMode.PAUSE;
+	public static final boolean DEFAULT_BULK_BREAK_PREVIEW = true;
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -31,6 +46,19 @@ public final class ModConfig {
 	private static volatile boolean matchComponents = DEFAULT_MATCH_COMPONENTS;
 	private static volatile boolean showTooltipContents = DEFAULT_SHOW_TOOLTIP_CONTENTS;
 	private static volatile boolean itemListBeside = DEFAULT_ITEM_LIST_BESIDE;
+	// 一括破壊（設計書 4.11、5.4）。サーバー側の値
+	private static volatile boolean bulkBreakEnabled = DEFAULT_BULK_BREAK_ENABLED;
+	private static volatile int bulkBreakMaxBlocks = DEFAULT_BULK_BREAK_MAX_BLOCKS;
+	private static volatile boolean bulkBreakGatherDrops = DEFAULT_BULK_BREAK_GATHER_DROPS;
+	private static volatile double bulkBreakHardnessMargin = DEFAULT_BULK_BREAK_HARDNESS_MARGIN;
+	// 一括破壊のクライアント側の値
+	private static volatile SneakMode bulkBreakSneak = DEFAULT_BULK_BREAK_SNEAK;
+	private static volatile boolean bulkBreakPreview = DEFAULT_BULK_BREAK_PREVIEW;
+	private static final Map<ToolKind, ToolShapes> TOOL_SHAPES = new EnumMap<>(ToolKind.class);
+
+	static {
+		resetToolShapes();
+	}
 
 	/** 読み込みの結果。 */
 	public enum LoadResult {
@@ -64,6 +92,75 @@ public final class ModConfig {
 
 	public static void setItemListBeside(boolean value) {
 		itemListBeside = value;
+	}
+
+	public static boolean bulkBreakEnabled() {
+		return bulkBreakEnabled;
+	}
+
+	public static void setBulkBreakEnabled(boolean value) {
+		bulkBreakEnabled = value;
+	}
+
+	/** 1回の一括破壊で壊す数の上限（起点を含む）。 */
+	public static int bulkBreakMaxBlocks() {
+		return bulkBreakMaxBlocks;
+	}
+
+	public static void setBulkBreakMaxBlocks(int value) {
+		bulkBreakMaxBlocks = BulkBreakRules.clampMaxBlocks(value);
+	}
+
+	public static boolean bulkBreakGatherDrops() {
+		return bulkBreakGatherDrops;
+	}
+
+	public static void setBulkBreakGatherDrops(boolean value) {
+		bulkBreakGatherDrops = value;
+	}
+
+	public static double bulkBreakHardnessMargin() {
+		return bulkBreakHardnessMargin;
+	}
+
+	public static void setBulkBreakHardnessMargin(double value) {
+		bulkBreakHardnessMargin = BulkBreakRules.clampHardnessMargin(value);
+	}
+
+	public static SneakMode bulkBreakSneak() {
+		return bulkBreakSneak;
+	}
+
+	public static void setBulkBreakSneak(SneakMode value) {
+		bulkBreakSneak = value;
+	}
+
+	public static boolean bulkBreakPreview() {
+		return bulkBreakPreview;
+	}
+
+	public static void setBulkBreakPreview(boolean value) {
+		bulkBreakPreview = value;
+	}
+
+	/** 道具の種類ごとの壊し方の候補（クライアント側）。 */
+	public static synchronized ToolShapes toolShapes(ToolKind kind) {
+		return TOOL_SHAPES.get(kind);
+	}
+
+	public static synchronized void setToolShapes(ToolKind kind, ToolShapes shapes) {
+		TOOL_SHAPES.put(kind, shapes);
+	}
+
+	private static synchronized void resetToolShapes() {
+		for (ToolKind kind : ToolKind.values()) {
+			TOOL_SHAPES.put(kind, ToolShapes.defaults(kind));
+		}
+	}
+
+	/** 設定ファイルのキー（bulkBreakPickaxe など）。 */
+	public static String toolKey(ToolKind kind) {
+		return "bulkBreak" + Character.toUpperCase(kind.id().charAt(0)) + kind.id().substring(1);
 	}
 
 	public static void setEnabled(boolean value) {
@@ -105,6 +202,20 @@ public final class ModConfig {
 			showTooltipContents = readBoolean(json, "showTooltipContents", DEFAULT_SHOW_TOOLTIP_CONTENTS);
 			// 0.0.6 までの swapFullShulker はピッカーごとの設定に移したので読まない（設計書 5.4）
 			itemListBeside = readBoolean(json, "itemListBeside", DEFAULT_ITEM_LIST_BESIDE);
+			bulkBreakEnabled = readBoolean(json, "bulkBreakEnabled", DEFAULT_BULK_BREAK_ENABLED);
+			bulkBreakMaxBlocks = BulkBreakRules.clampMaxBlocks((int) readNumber(json, "bulkBreakMaxBlocks", DEFAULT_BULK_BREAK_MAX_BLOCKS));
+			bulkBreakGatherDrops = readBoolean(json, "bulkBreakGatherDrops", DEFAULT_BULK_BREAK_GATHER_DROPS);
+			bulkBreakHardnessMargin = BulkBreakRules.clampHardnessMargin(
+					readNumber(json, "bulkBreakHardnessMargin", DEFAULT_BULK_BREAK_HARDNESS_MARGIN));
+			bulkBreakSneak = readSneak(json);
+			bulkBreakPreview = readBoolean(json, "bulkBreakPreview", DEFAULT_BULK_BREAK_PREVIEW);
+			List<String> warnings = new ArrayList<>();
+			for (ToolKind kind : ToolKind.values()) {
+				setToolShapes(kind, ToolShapes.fromJson(json.get(toolKey(kind)), kind, warnings));
+			}
+			for (String warning : warnings) {
+				AkShulkerPicker.LOGGER.warn("Config bulk break shapes: {}; using default values for it.", warning);
+			}
 			return LoadResult.LOADED;
 		} catch (IOException | RuntimeException e) {
 			AkShulkerPicker.LOGGER.warn("Failed to read config {}; using default values. The file is left unchanged.", path, e);
@@ -126,11 +237,45 @@ public final class ModConfig {
 		return fallback;
 	}
 
+	private static double readNumber(JsonObject json, String key, double fallback) {
+		JsonElement element = json.get(key);
+		if (element == null) {
+			return fallback;
+		}
+		if (element instanceof JsonPrimitive primitive && primitive.isNumber()) {
+			return primitive.getAsDouble();
+		}
+		AkShulkerPicker.LOGGER.warn("Config key '{}' is not a number; using default value {}.", key, fallback);
+		return fallback;
+	}
+
+	private static SneakMode readSneak(JsonObject json) {
+		JsonElement element = json.get("bulkBreakSneak");
+		if (element == null) {
+			return DEFAULT_BULK_BREAK_SNEAK;
+		}
+		if (element instanceof JsonPrimitive primitive && primitive.isString()) {
+			SneakMode mode = SneakMode.byId(primitive.getAsString().toLowerCase(Locale.ROOT));
+			if (mode != null) {
+				return mode;
+			}
+		}
+		AkShulkerPicker.LOGGER.warn("Config key 'bulkBreakSneak' is not one of pause / ignore / only; using default value.");
+		return DEFAULT_BULK_BREAK_SNEAK;
+	}
+
 	private static void resetToDefaults() {
 		enabled = DEFAULT_ENABLED;
 		matchComponents = DEFAULT_MATCH_COMPONENTS;
 		showTooltipContents = DEFAULT_SHOW_TOOLTIP_CONTENTS;
 		itemListBeside = DEFAULT_ITEM_LIST_BESIDE;
+		bulkBreakEnabled = DEFAULT_BULK_BREAK_ENABLED;
+		bulkBreakMaxBlocks = DEFAULT_BULK_BREAK_MAX_BLOCKS;
+		bulkBreakGatherDrops = DEFAULT_BULK_BREAK_GATHER_DROPS;
+		bulkBreakHardnessMargin = DEFAULT_BULK_BREAK_HARDNESS_MARGIN;
+		bulkBreakSneak = DEFAULT_BULK_BREAK_SNEAK;
+		bulkBreakPreview = DEFAULT_BULK_BREAK_PREVIEW;
+		resetToolShapes();
 	}
 
 	/** 今の値をファイルに書く（YACL の設定画面で保存したとき）。 */
@@ -144,6 +289,15 @@ public final class ModConfig {
 		json.addProperty("matchComponents", matchComponents);
 		json.addProperty("showTooltipContents", showTooltipContents);
 		json.addProperty("itemListBeside", itemListBeside);
+		json.addProperty("bulkBreakEnabled", bulkBreakEnabled);
+		json.addProperty("bulkBreakMaxBlocks", bulkBreakMaxBlocks);
+		json.addProperty("bulkBreakGatherDrops", bulkBreakGatherDrops);
+		json.addProperty("bulkBreakHardnessMargin", bulkBreakHardnessMargin);
+		json.addProperty("bulkBreakSneak", bulkBreakSneak.id());
+		json.addProperty("bulkBreakPreview", bulkBreakPreview);
+		for (ToolKind kind : ToolKind.values()) {
+			json.add(toolKey(kind), toolShapes(kind).toJson());
+		}
 		try {
 			Files.createDirectories(path.getParent());
 			Files.writeString(path, GSON.toJson(json), StandardCharsets.UTF_8);

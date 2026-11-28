@@ -1,8 +1,12 @@
 package com.akf.shulkerpicker;
 
+import com.akf.shulkerpicker.bulkbreak.BulkBreakHandler;
+import com.akf.shulkerpicker.bulkbreak.BulkBreakState;
+import com.akf.shulkerpicker.bulkbreak.DropGatherer;
 import com.akf.shulkerpicker.command.ModCommands;
 import com.akf.shulkerpicker.config.ModConfig;
 import com.akf.shulkerpicker.logic.PickerBlockInteraction;
+import com.akf.shulkerpicker.network.BulkBreakModePayload;
 import com.akf.shulkerpicker.network.ServerConfigPayload;
 import com.akf.shulkerpicker.network.SetFilterSamplePayload;
 import com.akf.shulkerpicker.registry.ModDataComponents;
@@ -10,6 +14,9 @@ import com.akf.shulkerpicker.registry.ModItems;
 import com.akf.shulkerpicker.registry.ModMenus;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -35,6 +42,16 @@ public class AkShulkerPicker implements ModInitializer {
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sender.sendPacket(ServerConfigPayload.current()));
 		PayloadTypeRegistry.serverboundPlay().register(SetFilterSamplePayload.TYPE, SetFilterSamplePayload.STREAM_CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(SetFilterSamplePayload.TYPE, SetFilterSamplePayload::handle);
+		PayloadTypeRegistry.serverboundPlay().register(BulkBreakModePayload.TYPE, BulkBreakModePayload.STREAM_CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(BulkBreakModePayload.TYPE, BulkBreakModePayload::handle);
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> BulkBreakState.remove(handler.getPlayer()));
+
+		// 一括破壊（設計書 4.11）
+		PlayerBlockBreakEvents.BEFORE.register(BulkBreakHandler::before);
+		PlayerBlockBreakEvents.AFTER.register(BulkBreakHandler::after);
+		PlayerBlockBreakEvents.CANCELED.register(BulkBreakHandler::canceled);
+		ServerEntityEvents.ENTITY_LOAD.register(DropGatherer::onEntityLoad);
+		ServerTickEvents.END_SERVER_TICK.register(server -> BulkBreakHandler.endTick());
 
 		UseBlockCallback.EVENT.register(PickerBlockInteraction::interact);
 		CommandRegistrationCallback.EVENT.register(ModCommands::register);

@@ -1,12 +1,21 @@
 package com.akf.shulkerpicker.client.compat.yacl;
 
 import com.akf.shulkerpicker.AkShulkerPicker;
+import com.akf.shulkerpicker.bulkbreak.BulkBreakRules;
+import com.akf.shulkerpicker.bulkbreak.SneakMode;
+import com.akf.shulkerpicker.bulkbreak.ToolKind;
+import com.akf.shulkerpicker.client.bulkbreak.BulkBreakSettingsScreen;
+import com.akf.shulkerpicker.client.bulkbreak.ClientBulkBreakState;
 import com.akf.shulkerpicker.config.ModConfig;
 import com.akf.shulkerpicker.network.ServerConfigPayload;
+import dev.isxander.yacl3.api.ButtonOption;
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
+import dev.isxander.yacl3.api.controller.DoubleFieldControllerBuilder;
+import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
+import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -30,9 +39,52 @@ public final class YaclConfigScreen {
 						.option(booleanOption("showTooltipContents", ModConfig.DEFAULT_SHOW_TOOLTIP_CONTENTS, ModConfig::showTooltipContents, ModConfig::setShowTooltipContents))
 						.option(booleanOption("itemListBeside", ModConfig.DEFAULT_ITEM_LIST_BESIDE, ModConfig::itemListBeside, ModConfig::setItemListBeside))
 						.build())
+				.category(bulkBreakCategory())
 				.save(YaclConfigScreen::save)
 				.build()
 				.generateScreen(parent);
+	}
+
+	/** 一括破壊（設計書 4.11、5.4）。壊し方の候補はマス目の画面で編集するので、ここにはそれを開くボタンだけを置く。 */
+	private static ConfigCategory bulkBreakCategory() {
+		return ConfigCategory.createBuilder()
+				.name(tr("category.bulk_break"))
+				.option(ButtonOption.createBuilder()
+						.name(tr("editShapes"))
+						.description(OptionDescription.of(tr("editShapes.description")))
+						.action(screen -> {
+							Minecraft minecraft = Minecraft.getInstance();
+							ToolKind kind = minecraft.player != null ? ToolKind.of(minecraft.player.getMainHandItem()) : null;
+							minecraft.gui.setScreen(new BulkBreakSettingsScreen(screen, kind != null ? kind : ToolKind.PICKAXE));
+						})
+						.build())
+				.option(Option.<SneakMode>createBuilder()
+						.name(tr("bulkBreakSneak"))
+						.description(OptionDescription.of(tr("bulkBreakSneak.description")))
+						.binding(ModConfig.DEFAULT_BULK_BREAK_SNEAK, ModConfig::bulkBreakSneak, ModConfig::setBulkBreakSneak)
+						.controller(option -> EnumControllerBuilder.create(option)
+								.enumClass(SneakMode.class)
+								.formatValue(mode -> tr("bulkBreakSneak." + mode.id())))
+						.build())
+				.option(booleanOption("bulkBreakPreview", ModConfig.DEFAULT_BULK_BREAK_PREVIEW, ModConfig::bulkBreakPreview, ModConfig::setBulkBreakPreview))
+				.option(booleanOption("bulkBreakEnabled", ModConfig.DEFAULT_BULK_BREAK_ENABLED, ModConfig::bulkBreakEnabled, ModConfig::setBulkBreakEnabled))
+				.option(Option.<Integer>createBuilder()
+						.name(tr("bulkBreakMaxBlocks"))
+						.description(OptionDescription.of(tr("bulkBreakMaxBlocks.description")))
+						.binding(ModConfig.DEFAULT_BULK_BREAK_MAX_BLOCKS, ModConfig::bulkBreakMaxBlocks, ModConfig::setBulkBreakMaxBlocks)
+						.controller(option -> IntegerSliderControllerBuilder.create(option)
+								.range(BulkBreakRules.MIN_MAX_BLOCKS, BulkBreakRules.MAX_MAX_BLOCKS)
+								.step(1))
+						.build())
+				.option(Option.<Double>createBuilder()
+						.name(tr("bulkBreakHardnessMargin"))
+						.description(OptionDescription.of(tr("bulkBreakHardnessMargin.description")))
+						.binding(ModConfig.DEFAULT_BULK_BREAK_HARDNESS_MARGIN, ModConfig::bulkBreakHardnessMargin, ModConfig::setBulkBreakHardnessMargin)
+						.controller(option -> DoubleFieldControllerBuilder.create(option)
+								.range(BulkBreakRules.MIN_HARDNESS_MARGIN, BulkBreakRules.MAX_HARDNESS_MARGIN))
+						.build())
+				.option(booleanOption("bulkBreakGatherDrops", ModConfig.DEFAULT_BULK_BREAK_GATHER_DROPS, ModConfig::bulkBreakGatherDrops, ModConfig::setBulkBreakGatherDrops))
+				.build();
 	}
 
 	private static Option<Boolean> booleanOption(String key, boolean defaultValue, Supplier<Boolean> getter, Consumer<Boolean> setter) {
@@ -44,13 +96,14 @@ public final class YaclConfigScreen {
 				.build();
 	}
 
-	/** ファイルへ書き、シングルプレイなら内部サーバーから全員へ送り直す（設計書 5.4）。 */
+	/** ファイルへ書き、シングルプレイなら内部サーバーから全員へ送り直す（設計書 5.4）。一括破壊の状態もサーバーへ送り直す。 */
 	private static void save() {
 		ModConfig.save();
 		MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
 		if (server != null) {
 			server.execute(() -> ServerConfigPayload.broadcast(server));
 		}
+		ClientBulkBreakState.send();
 	}
 
 	private static Component tr(String name) {
