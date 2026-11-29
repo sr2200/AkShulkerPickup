@@ -59,6 +59,9 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (PostScreenshots.ENABLED) {
+			return; // shots.bat の時は撮影だけ
+		}
 		String originalLanguage = context.computeOnClient(client -> client.options.languageCode);
 		boolean originalBeside = ModConfig.itemListBeside();
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {

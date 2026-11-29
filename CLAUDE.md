@@ -29,7 +29,10 @@ Ak Shulker Picker（Mod ID: `ak_shulker_picker`）の開発ガイド。仕様の
 ./gradlew runServer      # 専用サーバーを起動
 ./gradlew runClientGameTest  # クライアント GameTest（画面の文字の確認。スクリーンショットは build/run/clientGameTest/screenshots）
 python tools/gen_gui_textures.py  # GUI テクスチャを作り直す
+shots.bat                # 投稿ページ用のスクリーンショット5枚（下の説明）
 ```
+
+`shots.bat` は、クラフターズコロニーの投稿ページ（下書きは `Docs/release/post-draft.md`）用のスクリーンショット5枚（一括破壊・設定画面・ツールチップ・壊し方の設定画面・クワの収穫、1920×1080）を `Docs/release/Screenshot/auto/` に撮る（`runClientGameTestShots`、テストの `PostScreenshots`。平らな世界に坑道と麦畑を作って撮る。ほかのクライアント GameTest はこの時は何もしない。版は上げない。ゲームの窓が数分開くので操作しない）。手本は AK Trade Expansion の `shots.bat`。
 
 バージョンは `Source/AkShulkerPickup/version.properties` に記録する（設計書 7.6）。`gradle.properties` に `version` は書かない。試しにビルドしただけで番号を進めたくないときは、`version.properties` を元に戻す。
 

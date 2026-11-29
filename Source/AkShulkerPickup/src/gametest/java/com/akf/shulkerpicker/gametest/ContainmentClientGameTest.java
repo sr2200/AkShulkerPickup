@@ -28,6 +28,9 @@ import net.minecraft.world.item.component.BundleContents;
 public class ContainmentClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (PostScreenshots.ENABLED) {
+			return; // shots.bat の時は撮影だけ
+		}
 		List<String> problems = new ArrayList<>();
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 			problems.addAll(singleplayer.getServer().computeOnServer(server -> {

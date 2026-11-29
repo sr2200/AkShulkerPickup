@@ -21,6 +21,9 @@ import net.minecraft.world.item.Items;
 public class PersistenceClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (PostScreenshots.ENABLED) {
+			return; // shots.bat の時は撮影だけ
+		}
 		List<String> problems = new ArrayList<>();
 		TestWorldSave save;
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {

@@ -23,6 +23,9 @@ public class CompatClientGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (PostScreenshots.ENABLED) {
+			return; // shots.bat の時は撮影だけ
+		}
 		FabricLoader loader = FabricLoader.getInstance();
 		boolean modMenu = loader.isModLoaded(MODMENU_ID);
 		boolean yacl = loader.isModLoaded(YACL_ID);

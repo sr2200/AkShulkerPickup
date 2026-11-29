@@ -62,6 +62,9 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (PostScreenshots.ENABLED) {
+			return; // shots.bat の時は撮影だけ
+		}
 		String originalLanguage = context.computeOnClient(client -> client.options.languageCode);
 		Map<ToolKind, ToolShapes> originalShapes = new EnumMap<>(ToolKind.class);
 		boolean originalGatherDrops = ModConfig.bulkBreakGatherDrops();
