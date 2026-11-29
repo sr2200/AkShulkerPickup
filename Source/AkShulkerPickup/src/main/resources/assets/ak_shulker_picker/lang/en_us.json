@@ -96,6 +96,7 @@
 	"key.ak_shulker_picker.bulk_break_settings": "Bulk break settings",
 	"key.category.ak_shulker_picker.main": "Ak Shulker Picker",
 	"hud.ak_shulker_picker.bulk_break": "Bulk: %s",
+	"hud.ak_shulker_picker.bulk_break_on": "Bulk: on",
 	"hud.ak_shulker_picker.bulk_break_server_disabled": "Bulk: disabled by server",
 	"screen.ak_shulker_picker.bulk_break_settings": "Bulk Break Settings",
 	"screen.ak_shulker_picker.bulk_break_candidates": "Shapes:",

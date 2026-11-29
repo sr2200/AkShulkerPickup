@@ -16,8 +16,9 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 
 /**
- * 一括破壊の HUD（設計書 4.11.1）。オンで対象の道具を持っているときだけ、ホットバーの左（オフハンドの枠よりさらに左）に出す。
- * 今は一括で壊さない状態（スニーク中の動きに合わない、サーバー設定で無効）なら灰色にする。
+ * 一括破壊の HUD（設計書 4.11.1、決定 #63）。オンのあいだはいつも、ホットバーの左（オフハンドの枠よりさらに左）に出す。
+ * 対象の道具を持っていれば今の壊し方を、持っていなければ「一括：オン」を出す。
+ * 今は一括で壊さない状態（道具を持っていない、スニーク中の動きに合わない、サーバー設定で無効）なら灰色にする。
  */
 public final class BulkBreakHud {
 	private static final int ACTIVE_COLOR = 0xFFFFFFFF;
@@ -38,19 +39,20 @@ public final class BulkBreakHud {
 		if (player == null || !ClientBulkBreakState.enabled() || player.isSpectator()) {
 			return null;
 		}
-		ToolKind kind = ToolKind.of(player.getMainHandItem());
-		if (kind == null) {
-			return null;
-		}
 		if (!ClientServerConfig.bulkBreakEnabled()) {
 			return tr("hud", "bulk_break_server_disabled");
+		}
+		ToolKind kind = ToolKind.of(player.getMainHandItem());
+		if (kind == null) {
+			return tr("hud", "bulk_break_on");
 		}
 		return tr("hud", "bulk_break", ClientBulkBreakState.shapeLabel(ClientBulkBreakState.current(kind)));
 	}
 
 	/** 今は一括で壊す状態か（白で出すか）。 */
 	public static boolean active(LocalPlayer player) {
-		return ClientServerConfig.bulkBreakEnabled() && ModConfig.bulkBreakSneak().active(player.isShiftKeyDown());
+		return ClientServerConfig.bulkBreakEnabled() && ToolKind.of(player.getMainHandItem()) != null
+				&& ModConfig.bulkBreakSneak().active(player.isShiftKeyDown());
 	}
 
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {

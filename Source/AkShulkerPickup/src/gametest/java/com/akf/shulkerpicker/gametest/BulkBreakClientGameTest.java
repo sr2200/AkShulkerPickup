@@ -284,6 +284,7 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 			problems.add("オンでツルハシを持っているのに HUD が出ない");
 		}
 		context.takeScreenshot("bulk_break_hud");
+		checkHudWithoutTool(context);
 		checkPreview(context, singleplayer);
 		context.getInput().pressKey(InputConstants.KEY_V);
 		context.waitTicks(5);
@@ -292,6 +293,35 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 		if (enabled) {
 			problems.add("オフにした状態がサーバーへ届いていない");
 		}
+	}
+
+	/** オンのあいだは道具を持っていなくても「一括：オン」が灰色で出ること（決定 #63）。 */
+	private void checkHudWithoutTool(ClientGameTestContext context) {
+		int slot = context.computeOnClient(client -> client.player.getInventory().getSelectedSlot());
+		int empty = context.computeOnClient(client -> {
+			for (int i = 0; i < 9; i++) {
+				if (ToolKind.of(client.player.getInventory().getItem(i)) == null) {
+					return i;
+				}
+			}
+			return -1;
+		});
+		if (empty < 0) {
+			problems.add("道具でないホットバーの枠が見つからない");
+			return;
+		}
+		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(empty));
+		context.waitTicks(2);
+		Component hud = context.computeOnClient(client -> BulkBreakHud.text(client.player));
+		if (hud == null || !hud.getString().equals(Component.translatable("hud.ak_shulker_picker.bulk_break_on").getString())) {
+			problems.add("オンで道具を持っていないのに「一括：オン」が出ない（" + (hud == null ? "null" : hud.getString()) + "）");
+		}
+		if (context.computeOnClient(client -> BulkBreakHud.active(client.player))) {
+			problems.add("道具を持っていないのに HUD が白い");
+		}
+		context.takeScreenshot("bulk_break_hud_no_tool");
+		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(slot));
+		context.waitTicks(2);
 	}
 
 	/** 見ている石の壁に、一緒に壊すブロックの枠が出ること（4.11.4）。 */
