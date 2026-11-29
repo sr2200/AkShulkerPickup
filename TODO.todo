@@ -161,6 +161,10 @@ Ak Shulker Picker:
     ✔ サーバー GameTest（hoeBreaksConnectedLeaves） @done(26-11-29 14:40)
     ☐ 手動：クワのつながりで木の葉をまとめて壊す手ざわり（枠、上限）
 
+  テストの追加（2026-11-29）:
+    ✔ サーバー GameTest：登録をはじく場合（registerFromBlockRefusals：ロック付き・開いている途中・登録済みのピッカー入り（じかに・バンドルの中）・ルートテーブル付きはブロックも中身も残る、未登録のピッカー入りは登録できる、登録済みのピッカーでは何も変わらない）、共通の判定（registrationCheckWithPickers）、見本のパケットの確かめ（filterSamplePayloadIsChecked）、燃えると中身だけ落ちる（burningPickerDropsOnlyContents）、enabled = false で自動収納しない（disabledConfigStopsCollecting）、/ak_shulker_picker reload と壊れたファイル（reloadCommand）。runGameTest 31件とも通った @done(26-11-29 17:31)
+    ☐ 手動：観戦モードで見本のパケットが無視されること（GameTest の仮のプレイヤーはクリエイティブのままでゲームモードを変えられない）
+
   リリース:
     ✔ README.md を書く（機能、操作方法、レシピ、依存 Mod、Mod を外すとピッカーと中身が消えるという注意）：入れ替え、アイテム一覧、一括破壊、設定、テストのコマンドを追記 @done(26-11-28 14:27)
     ✔ ライセンスを LGPL 2.1 にそろえる（fabric.mod.json の license を LGPL-2.1-only にし、jar に LICENSE が入っていなかったのを直す） @done(26-11-28 18:12)

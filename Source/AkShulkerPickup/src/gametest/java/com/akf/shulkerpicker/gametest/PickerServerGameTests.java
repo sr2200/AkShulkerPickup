@@ -1,5 +1,28 @@
 package com.akf.shulkerpicker.gametest;
 
+import com.akf.shulkerpicker.AkShulkerPicker;
+import com.akf.shulkerpicker.logic.PickerRegistration;
+import com.akf.shulkerpicker.menu.ShulkerPickerMenu;
+import com.akf.shulkerpicker.network.ServerConfigPayload;
+import com.akf.shulkerpicker.network.SetFilterSamplePayload;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Optional;
+import net.fabricmc.fabric.api.networking.v1.PacketSender;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.advancements.predicates.ItemPredicate;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.LockCode;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.component.SeededContainerLoot;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import com.akf.shulkerpicker.bulkbreak.BulkBreakMode;
 import com.akf.shulkerpicker.bulkbreak.BulkBreakState;
 import com.akf.shulkerpicker.bulkbreak.BulkShape;
@@ -537,6 +560,289 @@ public class PickerServerGameTests {
 		helper.assertValueEqual(countIn(PickerData.getContents(PickerData.getStored(player.getInventory().getItem(8))), Items.COBBLESTONE), 9, "ピッカーの丸石");
 		helper.assertValueEqual(countInInventory(player, Items.COBBLESTONE), 0, "インベントリの丸石");
 		helper.succeed();
+	}
+
+	// ---- 登録できないとき（設計書 4.3.1、5.3、決定 #17・#21・#34・#42） ----
+
+	/** ロック付き・開いている途中・登録済みのピッカー入り（じかに・バンドルの中）のシュルカーは登録せず、ブロックも中身もそのまま残る。 */
+	@GameTest
+	public void registerFromBlockRefusals(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = player(helper);
+
+		// ロック付き
+		ItemStack lockedItem = new ItemStack(Items.SHULKER_BOX);
+		lockedItem.set(DataComponents.LOCK, new LockCode(ItemPredicate.Builder.item().of(BuiltInRegistries.ITEM, Items.DIAMOND).build()));
+		assertRefused(helper, player, new BlockPos(1, 1, 1), "ロック付き", box -> box.applyComponentsFromItemStack(lockedItem));
+		// 開いている途中（開閉アニメーション中）
+		assertRefused(helper, player, new BlockPos(3, 1, 1), "開いている途中", box -> box.triggerEvent(1, 1));
+		// 登録済みのピッカーがじかに入っている
+		assertRefused(helper, player, new BlockPos(5, 1, 1), "登録済みのピッカー入り",
+				box -> box.setItem(5, registeredPicker(Items.SHULKER_BOX, new ItemStack(Items.EMERALD))));
+		// 登録済みのピッカーがバンドルの中にある
+		ItemStack bundle = new ItemStack(Items.BUNDLE);
+		bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(
+				ItemStackTemplate.fromNonEmptyStack(registeredPicker(Items.SHULKER_BOX), 1))));
+		assertRefused(helper, player, new BlockPos(1, 1, 3), "バンドルの中に登録済みのピッカー", box -> box.setItem(5, bundle));
+
+		// ルートテーブル付き（中身を読むと中身が作られるので、ルートテーブルが残っているかを見る）
+		BlockPos lootPos = new BlockPos(3, 1, 3);
+		helper.setBlock(lootPos, Blocks.SHULKER_BOX);
+		BlockPos lootAbs = helper.absolutePos(lootPos);
+		ShulkerBoxBlockEntity lootBox = (ShulkerBoxBlockEntity) level.getBlockEntity(lootAbs);
+		lootBox.setLootTable(BuiltInLootTables.SIMPLE_DUNGEON);
+		ItemStack picker = new ItemStack(ModItems.SHULKER_PICKER);
+		player.setItemInHand(InteractionHand.MAIN_HAND, picker);
+		PickerBlockInteraction.interact(player, level, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(lootAbs), Direction.UP, lootAbs, false));
+		helper.assertBlockPresent(Blocks.SHULKER_BOX, lootPos);
+		helper.assertTrue(!PickerData.isRegistered(player.getMainHandItem()), "ルートテーブル付きが登録された");
+		helper.assertTrue(lootBox.getLootTable() != null, "ルートテーブルが消えた");
+
+		// 未登録のピッカーが入っているだけなら登録できる（決定 #42）
+		BlockPos okPos = new BlockPos(5, 1, 3);
+		helper.setBlock(okPos, Blocks.SHULKER_BOX);
+		BlockPos okAbs = helper.absolutePos(okPos);
+		((ShulkerBoxBlockEntity) level.getBlockEntity(okAbs)).setItem(0, new ItemStack(ModItems.SHULKER_PICKER));
+		ItemStack okPicker = new ItemStack(ModItems.SHULKER_PICKER);
+		player.setItemInHand(InteractionHand.MAIN_HAND, okPicker);
+		PickerBlockInteraction.interact(player, level, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(okAbs), Direction.UP, okAbs, false));
+		helper.assertBlockPresent(Blocks.AIR, okPos);
+		helper.assertTrue(PickerData.isRegistered(okPicker), "未登録のピッカー入りのシュルカーが登録されない");
+		helper.assertTrue(PickerData.getContents(PickerData.getStored(okPicker)).get(0).is(ModItems.SHULKER_PICKER), "中の未登録のピッカーが消えた");
+
+		// 登録済みのピッカーではブロックに触れても何も変わらない
+		BlockPos againPos = new BlockPos(1, 1, 5);
+		helper.setBlock(againPos, Blocks.SHULKER_BOX);
+		BlockPos againAbs = helper.absolutePos(againPos);
+		ItemStack registered = registeredPicker(Items.DYED_SHULKER_BOX.red(), new ItemStack(Items.DIAMOND, 2));
+		player.setItemInHand(InteractionHand.MAIN_HAND, registered);
+		PickerBlockInteraction.interact(player, level, InteractionHand.MAIN_HAND,
+				new BlockHitResult(Vec3.atCenterOf(againAbs), Direction.UP, againAbs, false));
+		helper.assertBlockPresent(Blocks.SHULKER_BOX, againPos);
+		helper.assertTrue(PickerData.getStored(registered).is(Items.DYED_SHULKER_BOX.red()), "登録済みのピッカーの登録が変わった");
+		helper.assertValueEqual(countIn(PickerData.getContents(PickerData.getStored(registered)), Items.DIAMOND), 2, "登録済みのピッカーの中身");
+		helper.succeed();
+	}
+
+	/**
+	 * 共通の判定（4.3、5.3）：シュルカーでない・ルートテーブル付き（ロックより先に見る）・ロック付き・登録済みのピッカー・
+	 * 登録済みのピッカー入りのシュルカーははじき、色付きや中身（バンドル・未登録のピッカーを含む）のあるシュルカーは通す。
+	 * タグを使うので、単体テストではなくここで確かめる。
+	 */
+	@GameTest
+	public void registrationCheckWithPickers(GameTestHelper helper) {
+		for (ItemStack other : List.of(ItemStack.EMPTY, new ItemStack(Items.DIAMOND), new ItemStack(Items.CHEST), new ItemStack(Items.BUNDLE))) {
+			helper.assertValueEqual(PickerRegistration.checkShulker(other), Optional.of(PickerRegistration.Reject.NOT_SHULKER), "シュルカーでない " + other);
+		}
+		for (Item color : List.of(Items.DYED_SHULKER_BOX.red(), Items.DYED_SHULKER_BOX.black())) {
+			helper.assertValueEqual(PickerRegistration.checkShulker(new ItemStack(color)), Optional.empty(), "色付きのシュルカー " + color);
+		}
+		LockCode lock = new LockCode(ItemPredicate.Builder.item().of(BuiltInRegistries.ITEM, Items.DIAMOND).build());
+		ItemStack looted = new ItemStack(Items.SHULKER_BOX);
+		looted.set(DataComponents.CONTAINER_LOOT, new SeededContainerLoot(BuiltInLootTables.SIMPLE_DUNGEON, 1L));
+		helper.assertValueEqual(PickerRegistration.checkShulker(looted), Optional.of(PickerRegistration.Reject.LOOT_TABLE), "ルートテーブル付き");
+		ItemStack locked = new ItemStack(Items.SHULKER_BOX);
+		locked.set(DataComponents.LOCK, lock);
+		helper.assertValueEqual(PickerRegistration.checkShulker(locked), Optional.of(PickerRegistration.Reject.LOCKED), "ロック付き");
+		looted.set(DataComponents.LOCK, lock);
+		helper.assertValueEqual(PickerRegistration.checkShulker(looted), Optional.of(PickerRegistration.Reject.LOOT_TABLE), "ルートテーブルとロックの両方");
+		ItemStack bundle = new ItemStack(Items.BUNDLE);
+		bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(ItemStackTemplate.fromNonEmptyStack(new ItemStack(Items.DIAMOND), 1))));
+		ItemStack withItems = new ItemStack(Items.SHULKER_BOX);
+		PickerData.setContents(withItems, slots(new ItemStack(Items.COBBLESTONE, 64), bundle));
+		helper.assertValueEqual(PickerRegistration.checkShulker(withItems), Optional.empty(), "中身とバンドルのあるシュルカー");
+
+		ItemStack shulker = new ItemStack(Items.SHULKER_BOX);
+		helper.assertValueEqual(PickerRegistration.check(registeredPicker(Items.SHULKER_BOX), shulker),
+				Optional.of(PickerRegistration.Reject.ALREADY_REGISTERED), "登録済みのピッカー");
+		helper.assertValueEqual(PickerRegistration.check(new ItemStack(ModItems.SHULKER_PICKER), shulker), Optional.empty(), "未登録のピッカーと空のシュルカー");
+
+		ItemStack withRegistered = new ItemStack(Items.SHULKER_BOX);
+		PickerData.setContents(withRegistered, slots(registeredPicker(Items.SHULKER_BOX)));
+		helper.assertValueEqual(PickerRegistration.checkShulker(withRegistered), Optional.of(PickerRegistration.Reject.CONTAINS_PICKER),
+				"登録済みのピッカー入り");
+		ItemStack withUnregistered = new ItemStack(Items.SHULKER_BOX);
+		PickerData.setContents(withUnregistered, slots(new ItemStack(ModItems.SHULKER_PICKER)));
+		helper.assertValueEqual(PickerRegistration.checkShulker(withUnregistered), Optional.empty(), "未登録のピッカー入り");
+		helper.succeed();
+	}
+
+	// ---- 見本のパケット（設計書 4.6.5、8章） ----
+
+	/** SetFilterSamplePayload は、開いている設定画面の番号が合い、見本スロットの範囲の中の時だけ見本を置く。 */
+	@GameTest
+	public void filterSamplePayloadIsChecked(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		player.getInventory().setSelectedSlot(0);
+		player.getInventory().setItem(0, new ItemStack(ModItems.SHULKER_PICKER));
+		Holder<Item> diamond = Items.DIAMOND.builtInRegistryHolder();
+		ServerPlayNetworking.Context context = contextOf(player);
+
+		// 画面を開いていない
+		SetFilterSamplePayload.handle(new SetFilterSamplePayload(0, 0, diamond), context);
+		helper.assertTrue(PickerData.getFilter(player.getInventory().getItem(0)).stream().allMatch(ItemStack::isEmpty), "画面を開いていないのに見本が入った");
+
+		PickerMenus.openSettings(player, PickerMenuData.of(player, InteractionHand.MAIN_HAND));
+		helper.assertTrue(player.containerMenu instanceof ShulkerPickerMenu, "設定画面が開かない");
+		int id = player.containerMenu.containerId;
+		// 番号が違う
+		SetFilterSamplePayload.handle(new SetFilterSamplePayload(id + 1, 0, diamond), context);
+		// 範囲の外
+		SetFilterSamplePayload.handle(new SetFilterSamplePayload(id, -1, diamond), context);
+		SetFilterSamplePayload.handle(new SetFilterSamplePayload(id, PickerData.FILTER_SIZE, diamond), context);
+		// 空気
+		SetFilterSamplePayload.handle(new SetFilterSamplePayload(id, 1, Items.AIR.builtInRegistryHolder()), context);
+		player.containerMenu.broadcastChanges();
+		helper.assertTrue(PickerData.getFilter(player.getInventory().getItem(0)).stream().allMatch(ItemStack::isEmpty),
+				"正しくないパケットで見本が入った: " + PickerData.getFilter(player.getInventory().getItem(0)));
+
+		// 正しいパケット
+		SetFilterSamplePayload.handle(new SetFilterSamplePayload(id, 2, diamond), context);
+		player.containerMenu.broadcastChanges();
+		List<ItemStack> filter = PickerData.getFilter(player.getInventory().getItem(0));
+		helper.assertTrue(filter.get(2).is(Items.DIAMOND) && filter.get(2).getCount() == 1, "見本が入らない: " + filter);
+		// 同じアイテムを別のスロットへ（重複は置けない）
+		SetFilterSamplePayload.handle(new SetFilterSamplePayload(id, 3, diamond), context);
+		player.containerMenu.broadcastChanges();
+		helper.assertTrue(PickerData.getFilter(player.getInventory().getItem(0)).get(3).isEmpty(), "重複した見本がパケットで置けた");
+
+		// 観戦モードの判定は確かめない（GameTest の仮のプレイヤーはゲームモードを変えられず、いつもクリエイティブ）
+		player.closeContainer();
+		helper.succeed();
+	}
+
+	// ---- 燃えたとき（設計書 9章、決定 #15） ----
+
+	/** 登録済みのピッカーが燃えると、中身だけがその場に落ち、ピッカーとシュルカーは残らない。 */
+	@GameTest
+	public void burningPickerDropsOnlyContents(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos abs = helper.absolutePos(new BlockPos(2, 2, 2));
+		ItemStack picker = registeredPicker(Items.SHULKER_BOX, new ItemStack(Items.DIAMOND, 5), ItemStack.EMPTY, new ItemStack(Items.EMERALD, 3));
+		ItemEntity entity = new ItemEntity(level, abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, picker);
+		entity.setNoPickUpDelay();
+		level.addFreshEntity(entity);
+		entity.hurtServer(level, level.damageSources().inFire(), 100.0F);
+
+		helper.assertTrue(entity.isRemoved(), "燃えたピッカーが残っている");
+		List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(abs).inflate(3), e -> !e.isRemoved());
+		List<ItemStack> stacks = drops.stream().map(ItemEntity::getItem).toList();
+		helper.assertValueEqual(countIn(stacks, Items.DIAMOND), 5, "落ちたダイヤ");
+		helper.assertValueEqual(countIn(stacks, Items.EMERALD), 3, "落ちたエメラルド");
+		helper.assertValueEqual(countIn(stacks, ModItems.SHULKER_PICKER) + countIn(stacks, Items.SHULKER_BOX), 0, "落ちたピッカーかシュルカー（複製）");
+		drops.forEach(ItemEntity::discard);
+		helper.succeed();
+	}
+
+	// ---- 設定（設計書 5.4、決定 #27・#28） ----
+
+	/** enabled = false なら自動収納しない。設定を戻せばまた入る。 */
+	@GameTest
+	public void disabledConfigStopsCollecting(GameTestHelper helper) throws IOException {
+		Path backup = Files.createTempFile("ak_shulker_picker", ".json");
+		Path disabled = Files.createTempFile("ak_shulker_picker_off", ".json");
+		ModConfig.save(backup);
+		try {
+			Files.writeString(disabled, "{\"enabled\": false}");
+			helper.assertValueEqual(ModConfig.load(disabled), ModConfig.LoadResult.LOADED, "設定の読み込み");
+			helper.assertTrue(!ModConfig.enabled(), "enabled が false にならない");
+			helper.assertValueEqual(ServerConfigPayload.current().enabled(), false, "送る設定の enabled");
+
+			ServerPlayer player = player(helper);
+			ItemStack picker = registeredPicker(Items.SHULKER_BOX);
+			player.getInventory().setItem(0, picker);
+			touch(helper, player, new ItemStack(Items.COBBLESTONE, 10));
+			helper.assertValueEqual(countIn(PickerData.getContents(PickerData.getStored(player.getInventory().getItem(0))), Items.COBBLESTONE), 0,
+					"止めているのにピッカーに入った");
+			helper.assertValueEqual(countInInventory(player, Items.COBBLESTONE), 10, "インベントリの丸石");
+
+			ModConfig.load(backup);
+			touch(helper, player, new ItemStack(Items.COBBLESTONE, 4));
+			helper.assertValueEqual(countIn(PickerData.getContents(PickerData.getStored(player.getInventory().getItem(0))), Items.COBBLESTONE), 4,
+					"設定を戻してもピッカーに入らない");
+		} finally {
+			ModConfig.load(backup);
+			Files.deleteIfExists(backup);
+			Files.deleteIfExists(disabled);
+		}
+		helper.succeed();
+	}
+
+	/** /ak_shulker_picker reload：ファイルを読み直す。壊れたファイルなら既定値で動かし、失敗を返し、ファイルは上書きしない。 */
+	@GameTest
+	public void reloadCommand(GameTestHelper helper) throws IOException, CommandSyntaxException {
+		MinecraftServer server = helper.getLevel().getServer();
+		Path path = ModConfig.path();
+		boolean existed = Files.exists(path);
+		String original = existed ? Files.readString(path, StandardCharsets.UTF_8) : null;
+		try {
+			Files.writeString(path, "{\"enabled\": false, \"matchComponents\": true}", StandardCharsets.UTF_8);
+			int ok = server.getCommands().getDispatcher().execute(AkShulkerPicker.MOD_ID + " reload", server.createCommandSourceStack());
+			helper.assertValueEqual(ok, 1, "reload の結果");
+			helper.assertTrue(!ModConfig.enabled() && ModConfig.matchComponents(), "reload で読み直されない");
+
+			String broken = "{ this is not json";
+			Files.writeString(path, broken, StandardCharsets.UTF_8);
+			int failed = server.getCommands().getDispatcher().execute(AkShulkerPicker.MOD_ID + " reload", server.createCommandSourceStack());
+			helper.assertValueEqual(failed, 0, "壊れたファイルの reload の結果");
+			helper.assertTrue(ModConfig.enabled() == ModConfig.DEFAULT_ENABLED && ModConfig.matchComponents() == ModConfig.DEFAULT_MATCH_COMPONENTS,
+					"壊れたファイルで既定値に戻らない");
+			helper.assertValueEqual(Files.readString(path, StandardCharsets.UTF_8), broken, "壊れたファイルが上書きされた");
+		} finally {
+			if (existed) {
+				Files.writeString(path, original, StandardCharsets.UTF_8);
+			} else {
+				Files.deleteIfExists(path);
+			}
+			ModConfig.load();
+		}
+		helper.succeed();
+	}
+
+	/** ブロックを置いて手を加え、未登録のピッカーで右クリックしても登録されず、ブロックと中身がそのまま残ることを確かめる。 */
+	private static void assertRefused(GameTestHelper helper, ServerPlayer player, BlockPos pos, String what,
+			java.util.function.Consumer<ShulkerBoxBlockEntity> setup) {
+		helper.setBlock(pos, Blocks.SHULKER_BOX);
+		BlockPos abs = helper.absolutePos(pos);
+		ShulkerBoxBlockEntity box = (ShulkerBoxBlockEntity) helper.getLevel().getBlockEntity(abs);
+		// 先に手を加える（コンポーネントを当てると中身が入れ替わるので）
+		setup.accept(box);
+		box.setItem(0, new ItemStack(Items.DIAMOND, 7));
+		ItemStack picker = new ItemStack(ModItems.SHULKER_PICKER);
+		player.setItemInHand(InteractionHand.MAIN_HAND, picker);
+		PickerBlockInteraction.interact(player, helper.getLevel(), InteractionHand.MAIN_HAND,
+				new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false));
+		helper.assertBlockPresent(Blocks.SHULKER_BOX, pos);
+		helper.assertTrue(!PickerData.isRegistered(player.getMainHandItem()), what + "のシュルカーが登録された");
+		helper.assertValueEqual(box.getItem(0).getCount(), 7, what + "のシュルカーのダイヤ");
+		helper.assertValueEqual(countItemEntities(helper, abs), 0, what + "で落ちたアイテム");
+	}
+
+	private static List<ItemStack> slots(ItemStack... contents) {
+		List<ItemStack> list = new ArrayList<>();
+		for (int i = 0; i < PickerData.SHULKER_SIZE; i++) {
+			list.add(i < contents.length ? contents[i] : ItemStack.EMPTY);
+		}
+		return list;
+	}
+
+	private static ServerPlayNetworking.Context contextOf(ServerPlayer player) {
+		return new ServerPlayNetworking.Context() {
+			@Override
+			public MinecraftServer server() {
+				return player.level().getServer();
+			}
+
+			@Override
+			public ServerPlayer player() {
+				return player;
+			}
+
+			@Override
+			public PacketSender responseSender() {
+				throw new UnsupportedOperationException("not used in tests");
+			}
+		};
 	}
 
 	// ---- 補助 ----
