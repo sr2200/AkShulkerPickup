@@ -21,6 +21,9 @@ public final class BulkBreakRules {
 	/** クワでまとめて収穫して植え直す作物（4.11.9。データパックで足せる）。 */
 	public static final TagKey<Block> HARVEST = TagKey.create(Registries.BLOCK, AkShulkerPicker.id("bulk_harvest"));
 
+	/** クワで普通に一括破壊するブロック（決定 #62。既定は葉。データパックで足せる）。 */
+	public static final TagKey<Block> HOE_BREAK = TagKey.create(Registries.BLOCK, AkShulkerPicker.id("bulk_break_hoe"));
+
 	/** 作物の育ち具合の状態の名前（4.11.9）。 */
 	private static final String AGE = "age";
 
@@ -44,14 +47,19 @@ public final class BulkBreakRules {
 		if (kind == null) {
 			return null;
 		}
-		// 作物は道具を選ばずにドロップするので、クワは育ちきっていることを条件にする（4.11.3）
-		boolean ok = kind.harvests() ? isMature(origin) : tool.isCorrectToolForDrops(origin);
+		// 作物は道具を選ばずにドロップするので、クワの収穫は育ちきっていることを条件にする（4.11.3）
+		boolean ok = harvesting(kind, origin) ? isMature(origin) : tool.isCorrectToolForDrops(origin);
 		return ok ? kind : null;
 	}
 
-	/** 範囲の向きに使う見ている向き。クワはいつも水平の面にするので、下を見ているものとして扱う（4.11.2）。 */
-	public static Direction look(ToolKind kind, Direction nearest) {
-		return kind.harvests() ? Direction.DOWN : nearest;
+	/** 作物を収穫して植え直す一括破壊か（クワで、起点が作物。4.11.9）。クワでも起点が葉なら普通の一括破壊（決定 #62）。 */
+	public static boolean harvesting(ToolKind kind, BlockState origin) {
+		return kind.harvests() && origin.is(HARVEST);
+	}
+
+	/** 範囲の向きに使う見ている向き。クワの収穫はいつも水平の面にするので、下を見ているものとして扱う（4.11.2）。 */
+	public static Direction look(ToolKind kind, BlockState origin, Direction nearest) {
+		return harvesting(kind, origin) ? Direction.DOWN : nearest;
 	}
 
 	/** 整数の age が最大の作物か（4.11.9）。age が無ければ false。 */
@@ -82,12 +90,16 @@ public final class BulkBreakRules {
 	 */
 	public static boolean canBreakTogether(BlockGetter level, BlockPos pos, BlockState state, BlockState origin, ToolKind kind,
 			ItemStack tool, BulkShape.Type type, float originHardness, double hardnessMargin) {
-		if (state.isAir() || state.hasBlockEntity() || state.is(EXCLUDED) || !state.is(kind.mineable())) {
+		if (state.isAir() || state.hasBlockEntity() || state.is(EXCLUDED) || !kind.canMine(state)) {
 			return false;
 		}
-		if (kind.harvests()) {
+		if (harvesting(kind, origin)) {
 			// 育ちきった作物だけ。硬さは調べない（作物の硬さは 0。4.11.9）
-			return isMature(state) && (!type.sameBlockOnly() || sameGroup(state, origin));
+			return state.is(HARVEST) && isMature(state) && (!type.sameBlockOnly() || sameGroup(state, origin));
+		}
+		if (kind.harvests() && !state.is(HOE_BREAK)) {
+			// クワで葉を壊すときは、作物を巻き込まない（植え直さずに壊さないため。決定 #62）
+			return false;
 		}
 		if (!tool.isCorrectToolForDrops(state)) {
 			return false;

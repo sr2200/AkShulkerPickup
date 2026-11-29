@@ -31,6 +31,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -472,6 +473,39 @@ public class PickerServerGameTests {
 				.filter(e -> e.getItem().is(Items.WHEAT)).mapToInt(e -> e.getItem().getCount()).sum();
 		helper.assertValueEqual(wheat, 8, "収穫した小麦");
 		helper.assertValueEqual(hoe.getDamageValue(), 0, "クワの耐久値の減り（作物の硬さは 0）");
+		helper.succeed();
+	}
+
+	/** クワのつながりで、つながったオークの葉をまとめて壊す。となりの作物と原木は残る（決定 #62）。 */
+	@GameTest
+	public void hoeBreaksConnectedLeaves(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = player(helper);
+		player.setGameMode(GameType.SURVIVAL);
+		BlockPos stand = helper.absolutePos(new BlockPos(3, 1, 5));
+		player.snapTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180.0F, 0.0F);
+		BlockPos origin = stand.north(2).above();
+		BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+		List<BlockPos> leafPositions = List.of(origin, origin.above(), origin.east(), origin.east().above(), origin.west());
+		for (BlockPos pos : leafPositions) {
+			level.setBlockAndUpdate(pos, leaves);
+		}
+		level.setBlockAndUpdate(origin.west(2), Blocks.OAK_LOG.defaultBlockState());
+		BlockPos crop = origin.east(2);
+		level.setBlockAndUpdate(crop.below(), Blocks.FARMLAND.defaultBlockState());
+		BlockState mature = Blocks.WHEAT.defaultBlockState().setValue(BlockStateProperties.AGE_7, 7);
+		level.setBlockAndUpdate(crop, mature);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_HOE));
+		BulkShape connected = BulkShape.connected();
+		BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, connected, connected, connected, connected));
+		player.gameMode.destroyBlock(origin);
+		BulkBreakState.remove(player);
+
+		for (BlockPos pos : leafPositions) {
+			helper.assertTrue(level.getBlockState(pos).isAir(), pos + " の葉が壊れていない: " + level.getBlockState(pos));
+		}
+		helper.assertTrue(level.getBlockState(origin.west(2)).is(Blocks.OAK_LOG), "原木は残る");
+		helper.assertTrue(level.getBlockState(crop).equals(mature), "作物は残る");
 		helper.succeed();
 	}
 

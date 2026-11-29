@@ -17,7 +17,7 @@ public enum ToolKind {
 			BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 1), BulkShape.connected())),
 	AXE("axe", ItemTags.AXES, BlockTags.MINEABLE_WITH_AXE, List.of(
 			BulkShape.connected(), BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 1))),
-	/** 育ちきった作物の収穫と植え直し（4.11.9、決定 #61）。mineable/hoe は使わない。 */
+	/** 育ちきった作物の収穫と植え直し（4.11.9、決定 #61）と、葉の一括破壊（決定 #62）。mineable/hoe は使わない。 */
 	HOE("hoe", ItemTags.HOES, BulkBreakRules.HARVEST, List.of(
 			BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 1), BulkShape.rect(9, 9, 1), BulkShape.connected()));
 
@@ -41,7 +41,12 @@ public enum ToolKind {
 		return mineable;
 	}
 
-	/** 作物を収穫して植え直す種類か（クワ。4.11.9）。 */
+	/** その道具の「壊せるブロックのタグ」に入っているか（クワは作物と {@link BulkBreakRules#HOE_BREAK}。決定 #62）。 */
+	public boolean canMine(BlockState state) {
+		return state.is(mineable) || (this == HOE && state.is(BulkBreakRules.HOE_BREAK));
+	}
+
+	/** 作物を収穫して植え直す種類か（クワ。4.11.9）。起点が作物かどうかは {@link BulkBreakRules#harvesting} で見る。 */
 	public boolean harvests() {
 		return this == HOE;
 	}
@@ -68,7 +73,7 @@ public enum ToolKind {
 	/** その道具でそのブロックを壊すときの種類。アイテムのタグと、ブロックの「壊せるブロックのタグ」の両方に合う最初のもの。 */
 	public static ToolKind forBreak(ItemStack stack, BlockState state) {
 		for (ToolKind kind : values()) {
-			if (kind.matches(stack) && state.is(kind.mineable)) {
+			if (kind.matches(stack) && kind.canMine(state)) {
 				return kind;
 			}
 		}

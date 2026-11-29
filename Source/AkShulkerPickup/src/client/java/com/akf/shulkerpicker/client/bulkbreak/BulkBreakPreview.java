@@ -85,7 +85,7 @@ public final class BulkBreakPreview {
 			return List.of();
 		}
 		BulkShape shape = ClientBulkBreakState.current(kind);
-		Direction look = BulkBreakRules.look(kind, Direction.orderedByNearest(player)[0]);
+		Direction look = BulkBreakRules.look(kind, originState, Direction.orderedByNearest(player)[0]);
 		Direction horizontal = player.getDirection();
 		int limit = ClientServerConfig.bulkBreakMaxBlocks() - 1;
 		double margin = ClientServerConfig.bulkBreakHardnessMargin();

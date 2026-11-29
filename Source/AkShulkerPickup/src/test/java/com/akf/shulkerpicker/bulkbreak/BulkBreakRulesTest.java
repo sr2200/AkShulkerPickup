@@ -44,10 +44,9 @@ class BulkBreakRulesTest {
 	}
 
 	@Test
-	void hoeAlwaysUsesHorizontalPlane() {
-		assertEquals(Direction.DOWN, BulkBreakRules.look(ToolKind.HOE, Direction.NORTH));
-		assertEquals(Direction.DOWN, BulkBreakRules.look(ToolKind.HOE, Direction.UP));
-		assertEquals(Direction.NORTH, BulkBreakRules.look(ToolKind.PICKAXE, Direction.NORTH));
+	void otherToolsUseLookDirection() {
+		// クワで作物を収穫するときの水平の面はタグを使うので、GameTest（hoeHarvestsAndReplants）で確かめる
+		assertEquals(Direction.NORTH, BulkBreakRules.look(ToolKind.PICKAXE, Blocks.STONE.defaultBlockState(), Direction.NORTH));
 		assertTrue(ToolKind.HOE.harvests());
 		assertFalse(ToolKind.AXE.harvests());
 	}
