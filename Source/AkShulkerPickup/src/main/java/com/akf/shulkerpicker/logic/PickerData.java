@@ -96,6 +96,19 @@ public final class PickerData {
 		}
 	}
 
+	/** フィルターの除外モードか（設計書 4.5.1）。 */
+	public static boolean excludesFilter(ItemStack picker) {
+		return picker.has(ModDataComponents.FILTER_EXCLUDE);
+	}
+
+	public static void setExcludesFilter(ItemStack picker, boolean exclude) {
+		if (exclude) {
+			picker.set(ModDataComponents.FILTER_EXCLUDE, Unit.INSTANCE);
+		} else {
+			picker.remove(ModDataComponents.FILTER_EXCLUDE);
+		}
+	}
+
 	// ---- 一時停止 ----
 
 	public static boolean isPaused(ItemStack picker) {

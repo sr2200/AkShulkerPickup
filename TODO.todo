@@ -146,6 +146,16 @@ Ak Shulker Picker:
     ✔ 一括破壊したら、アイテムはそのままドロップさせる（自動的に拾わない）：bulkBreakGatherDrops の既定を false に（決定 #58）。サーバー GameTest bulkBreakDropsStayWhereBroken @done(26-11-28 18:27)
     ☐ 手動：一括破壊の見た目と手ざわり（枠の見やすさ、パーティクルと音、木・鉱脈・建材の壁、マルチプレイでほかのプレイヤーから見た様子）。キー（V / H）、HUD、スニーク中の動き3通り、枠の数、壊した数と耐久値はクライアント GameTest で確認済み
 
+  追加機能（2026-11-29。設計書 決定 #59〜#61）:
+    ✔ 設計書を更新する（4.5.1、4.5.3、4.6、4.6.3、4.11.2・4.11.3・4.11.8・4.11.9、5.1、5.4、9章、11.1） @done(26-11-29 12:30)
+    ✔ フィルターの除外モード：filter_exclude コンポーネント、PickerFilter の判定、設定画面のボタン（ID 3。2行目を「入れ替え」と「除外」に分ける）、見出しとツールチップ @done(26-11-29 12:30)
+    ✔ 満杯の知らせ：拾う処理で埋まり、入れ替えもできないときだけアクションバーと音（BUNDLE_INSERT_FAIL）で1回知らせる @done(26-11-29 12:30)
+    ✔ クワでの一括収穫：ToolKind.HOE、タグ bulk_harvest、育ちきった判定（age が最大）、いつも水平の面、age 0 で植え直し（種はドロップ → インベントリ） @done(26-11-29 12:30)
+    ✔ 一括破壊の設定画面のタブを4つにする（幅 62） @done(26-11-29 12:30)
+    ✔ 単体テスト（PickerFilterTest の除外モード、BulkBreakRulesTest、ModConfigTest のクワの既定）、サーバー GameTest（excludeFilterCollectsEverythingElse、fullNoticeOnlyWhenNoRoomAndNoSwap、hoeHarvestsAndReplants）、クライアント GameTest（除外ボタンと見出しの文字、2c のスクリーンショット） @done(26-11-29 12:30)
+    ✔ README を更新する @done(26-11-29 12:30)
+    ☐ 手動：満杯の知らせの音とメッセージの見え方、クワでの収穫の手ざわり（枠、植え直し、ネザーウォートとカカオ）
+
   リリース:
     ✔ README.md を書く（機能、操作方法、レシピ、依存 Mod、Mod を外すとピッカーと中身が消えるという注意）：入れ替え、アイテム一覧、一括破壊、設定、テストのコマンドを追記 @done(26-11-28 14:27)
     ✔ ライセンスを LGPL 2.1 にそろえる（fabric.mod.json の license を LGPL-2.1-only にし、jar に LICENSE が入っていなかったのを直す） @done(26-11-28 18:12)

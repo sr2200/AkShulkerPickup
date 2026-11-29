@@ -90,10 +90,16 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 		checkSettings(context, lang + "/settings_registered");
 		context.takeScreenshot(lang + "_2_settings_registered");
 
-		// 2b. 「満杯で入れ替え」ボタンで、ピッカーの no_swap が付いたり外れたりする（設計書 4.5.2、4.6.3）
+		// 2b. 「入れ替え」ボタンで、ピッカーの no_swap が付いたり外れたりする（設計書 4.5.2、4.6.3）
 		pressSwap(context, singleplayer, lang + "/swap_off", false);
 		checkSwapButton(context, lang + "/swap_off_button", false);
 		pressSwap(context, singleplayer, lang + "/swap_on", true);
+
+		// 2c. 「除外」ボタンで、ピッカーの filter_exclude が付き、見出しが変わる（設計書 4.5.1、4.6.3）
+		pressExclude(context, singleplayer, lang + "/exclude_on", true);
+		checkButton(context, lang + "/exclude_on_button", tr("button", "exclude", tr("button", "on")).getString());
+		context.takeScreenshot(lang + "_2c_settings_exclude");
+		pressExclude(context, singleplayer, lang + "/exclude_off", false);
 
 		// 3. 一時停止中、フィルターあり
 		ItemStack paused = pickerWith(shulker(Items.DYED_SHULKER_BOX.lightGray(), null, 27));
@@ -262,6 +268,7 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 			fits(font, add, where, "タイトル", screen.getTitle(), labelWidth);
 			fits(font, add, where, "インベントリ", Component.translatable("container.inventory"), labelWidth);
 			fits(font, add, where, "フィルターの説明", tr("container", "filter_hint"), labelWidth);
+			fits(font, add, where, "除外フィルターの説明", tr("container", "filter_exclude_hint"), labelWidth);
 			fits(font, add, where, "未登録", tr("container", "not_registered"), statusWidth);
 			fits(font, add, where, "登録の案内", tr("container", "register_hint"), statusWidth);
 			fits(font, add, where, "使用中スロット数", tr("container", "slots_used", 27, 27), statusWidth);
@@ -275,8 +282,11 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 						ShulkerPickerScreen.TOGGLE_BUTTON_WIDTH - BUTTON_PADDING);
 				fits(font, add, where, "入れ替えボタン", tr("button", "swap", tr("button", state)),
 						ShulkerPickerScreen.SWAP_BUTTON_WIDTH - BUTTON_PADDING);
+				fits(font, add, where, "除外ボタン", tr("button", "exclude", tr("button", state)),
+						ShulkerPickerScreen.EXCLUDE_BUTTON_WIDTH - BUTTON_PADDING);
 			}
 			fits(font, add, where, "入れ替えボタンの説明", tr("button", "swap.tooltip"), Integer.MAX_VALUE);
+			fits(font, add, where, "除外ボタンの説明", tr("button", "exclude.tooltip"), Integer.MAX_VALUE);
 			checkWidgets(client, screen, ShulkerPickerMenu.IMAGE_WIDTH, ShulkerPickerMenu.IMAGE_HEIGHT, add, where);
 			return found;
 		}));
@@ -293,8 +303,22 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 		}
 	}
 
+	/** 「除外」ボタンを押し、サーバー側のピッカーが expected になったことを確かめる。 */
+	private void pressExclude(ClientGameTestContext context, TestSingleplayerContext singleplayer, String where, boolean expected) {
+		context.runOnClient(client -> client.gameMode.handleInventoryButtonClick(
+				((ShulkerPickerScreen) client.gui.screen()).getMenu().containerId, ShulkerPickerMenu.BUTTON_EXCLUDE));
+		context.waitTicks(3);
+		boolean actual = singleplayer.getServer().computeOnServer(server -> PickerData.excludesFilter(player(server).getInventory().getItem(0)));
+		if (actual != expected) {
+			problems.add(where + ": ボタンを押しても除外が " + (expected ? "ON" : "OFF") + " にならない");
+		}
+	}
+
 	private void checkSwapButton(ClientGameTestContext context, String where, boolean on) {
-		String expected = tr("button", "swap", tr("button", on ? "on" : "off")).getString();
+		checkButton(context, where, tr("button", "swap", tr("button", on ? "on" : "off")).getString());
+	}
+
+	private void checkButton(ClientGameTestContext context, String where, String expected) {
 		boolean shown = context.computeOnClient(client -> client.gui.screen().children().stream()
 				.anyMatch(child -> child instanceof AbstractWidget w && w.getMessage().getString().equals(expected)));
 		if (!shown) {

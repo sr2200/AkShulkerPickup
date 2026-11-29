@@ -15,15 +15,25 @@ public final class PickerFilter {
 
 	/** 拾うアイテムがフィルターに合うか。空のフィルターはすべてに合う。 */
 	public static boolean matches(List<ItemStack> filter, ItemStack stack, boolean matchComponents) {
+		return matches(filter, stack, matchComponents, false);
+	}
+
+	/**
+	 * 拾うアイテムをしまうか。除外モード（exclude）なら、見本のどれにも合わないものをしまう。
+	 * 空のフィルターは、除外モードでもすべてに合う（設計書 4.5.1、決定 #59）。
+	 */
+	public static boolean matches(List<ItemStack> filter, ItemStack stack, boolean matchComponents, boolean exclude) {
 		if (isEmpty(filter)) {
 			return true;
 		}
+		boolean listed = false;
 		for (ItemStack sample : filter) {
 			if (!sample.isEmpty() && same(sample, stack, matchComponents)) {
-				return true;
+				listed = true;
+				break;
 			}
 		}
-		return false;
+		return listed != exclude;
 	}
 
 	/** 照合と同じ基準で同じアイテムか。matchComponents が false なら種類だけを比べる。 */

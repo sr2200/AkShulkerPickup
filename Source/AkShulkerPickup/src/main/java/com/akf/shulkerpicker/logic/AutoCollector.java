@@ -8,7 +8,11 @@ import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -68,18 +72,42 @@ public final class AutoCollector {
 	 */
 	public static int collect(Player player, ItemStack stack, boolean matchComponents) {
 		Inventory inventory = player.getInventory();
+		List<Integer> pickerSlots = eligibleSlots(player, stack, matchComponents);
+		int total = fill(player, inventory, pickerSlots, stack, stack.getCount());
+		// この拾う処理で入ったぶんで埋まったときだけ知らせる（設計書 4.5.3、決定 #60）
+		if (total > 0 && noRoomLeft(inventory, pickerSlots, stack)) {
+			notifyFull(player, stack);
+		}
+		return total;
+	}
+
+	/** stack をしまえるピッカーのスロット（4.5 の条件3・4）を、調べる順に返す。 */
+	private static List<Integer> eligibleSlots(Player player, ItemStack stack, boolean matchComponents) {
+		Inventory inventory = player.getInventory();
 		int openSlot = PickerMenuBase.openPickerSlot(player);
-		int count = stack.getCount();
 		List<Integer> pickerSlots = new ArrayList<>();
 		for (int slot : slotOrder()) {
 			ItemStack picker = inventory.getItem(slot);
 			if (PickerData.isPicker(picker)
 					&& isEligible(PickerData.isRegistered(picker), PickerData.isPaused(picker), slot, openSlot)
-					&& PickerFilter.matches(PickerData.getFilter(picker), stack, matchComponents)) {
+					&& PickerFilter.matches(PickerData.getFilter(picker), stack, matchComponents,
+							PickerData.excludesFilter(picker))) {
 				pickerSlots.add(slot);
 			}
 		}
+		return pickerSlots;
+	}
 
+	/**
+	 * stack をしまえるピッカーがあり、そのどれにももう1個も入らず、入れ替えもできないか（満杯の知らせの条件。GameTest で使う）。
+	 */
+	public static boolean noRoomLeft(Player player, ItemStack stack, boolean matchComponents) {
+		List<Integer> pickerSlots = eligibleSlots(player, stack, matchComponents);
+		return !pickerSlots.isEmpty() && noRoomLeft(player.getInventory(), pickerSlots, stack);
+	}
+
+	/** pickerSlots のピッカーへ順に入れ、入りきらなければ入れ替えて入れる。入れた数を返す。 */
+	private static int fill(Player player, Inventory inventory, List<Integer> pickerSlots, ItemStack stack, int count) {
 		int total = 0;
 		for (int slot : pickerSlots) {
 			if (total >= count) {
@@ -113,6 +141,31 @@ public final class AutoCollector {
 			}
 		}
 		return total;
+	}
+
+	/**
+	 * 満杯の知らせ（設計書 4.5.3）を出す状態か。どのピッカーにも同じアイテムをもう1個も入れられず、
+	 * 入れ替え（入れ替えがオンのピッカーと、空のシュルカー）もできない。
+	 */
+	static boolean noRoomLeft(Inventory inventory, List<Integer> pickerSlots, ItemStack stack) {
+		boolean canSwap = false;
+		for (int slot : pickerSlots) {
+			ItemStack picker = inventory.getItem(slot);
+			if (insert(PickerData.getContents(PickerData.getStored(picker)), stack, 1) > 0) {
+				return false;
+			}
+			canSwap |= PickerData.swapsFull(picker);
+		}
+		return !canSwap || findEmptyShulker(inventory::getItem) < 0;
+	}
+
+	/** アクションバーと音で、ピッカーが満杯になったことを知らせる。音はそのプレイヤーにだけ届ける。 */
+	private static void notifyFull(Player player, ItemStack stack) {
+		PickerFeedback.message(player, "picker_full", stack.getHoverName());
+		if (player instanceof ServerPlayer serverPlayer) {
+			serverPlayer.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.BUNDLE_INSERT_FAIL),
+					SoundSource.PLAYERS, player.getX(), player.getY(), player.getZ(), 1.0F, 1.0F, player.getRandom().nextLong()));
+		}
 	}
 
 	/** ピッカーの登録シュルカーに amount 個まで入れ、書き戻す。入れた数を返す。 */

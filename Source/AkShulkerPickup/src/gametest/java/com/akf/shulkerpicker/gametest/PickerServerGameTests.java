@@ -5,6 +5,7 @@ import com.akf.shulkerpicker.bulkbreak.BulkBreakState;
 import com.akf.shulkerpicker.bulkbreak.BulkShape;
 import com.akf.shulkerpicker.bulkbreak.SneakMode;
 import com.akf.shulkerpicker.config.ModConfig;
+import com.akf.shulkerpicker.logic.AutoCollector;
 import com.akf.shulkerpicker.logic.PickerBlockInteraction;
 import com.akf.shulkerpicker.logic.PickerData;
 import com.akf.shulkerpicker.registry.ModItems;
@@ -31,6 +32,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -124,6 +127,51 @@ public class PickerServerGameTests {
 		helper.assertValueEqual(countInInventory(player, Items.COBBLESTONE), 0, "インベントリの丸石");
 		helper.assertTrue(dirt.isRemoved(), "土を拾っていない");
 		helper.assertValueEqual(countInInventory(player, Items.DIRT), 4, "インベントリの土");
+		helper.succeed();
+	}
+
+	/** 除外モードでは、フィルターに入れたもの以外をしまう（4.5.1、決定 #59）。 */
+	@GameTest
+	public void excludeFilterCollectsEverythingElse(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack picker = registeredPicker(Items.SHULKER_BOX);
+		PickerData.setFilter(picker, List.of(new ItemStack(Items.COBBLESTONE)));
+		PickerData.setExcludesFilter(picker, true);
+		player.getInventory().setItem(0, picker);
+
+		touch(helper, player, new ItemStack(Items.COBBLESTONE, 10));
+		touch(helper, player, new ItemStack(Items.DIRT, 4));
+
+		List<ItemStack> contents = PickerData.getContents(PickerData.getStored(player.getInventory().getItem(0)));
+		helper.assertValueEqual(countIn(contents, Items.COBBLESTONE), 0, "シュルカーの丸石（除外したもの）");
+		helper.assertValueEqual(countInInventory(player, Items.COBBLESTONE), 10, "インベントリの丸石");
+		helper.assertValueEqual(countIn(contents, Items.DIRT), 4, "シュルカーの土");
+		helper.assertValueEqual(countInInventory(player, Items.DIRT), 0, "インベントリの土");
+		helper.succeed();
+	}
+
+	/** 満杯の知らせ（4.5.3、決定 #60）の条件：拾って埋まったら true。入れ替えできるあいだは false。 */
+	@GameTest
+	public void fullNoticeOnlyWhenNoRoomAndNoSwap(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack picker = registeredPicker(Items.SHULKER_BOX, fullExcept(26));
+		PickerData.setSwapsFull(picker, false);
+		player.getInventory().setItem(0, picker);
+		ItemStack stone = new ItemStack(Items.STONE);
+		helper.assertTrue(!AutoCollector.noRoomLeft(player, stone, false), "空きがあるのに満杯と判定された");
+
+		touch(helper, player, new ItemStack(Items.STONE, 70));
+		helper.assertTrue(AutoCollector.noRoomLeft(player, stone, false), "埋まったのに満杯と判定されない");
+		helper.assertValueEqual(countInInventory(player, Items.STONE), 6, "インベントリに回った石");
+
+		// 入れ替えがオンで空のシュルカーがあれば、まだ入れられるので知らせない
+		PickerData.setSwapsFull(player.getInventory().getItem(0), true);
+		player.getInventory().setItem(20, new ItemStack(Items.SHULKER_BOX));
+		helper.assertTrue(!AutoCollector.noRoomLeft(player, stone, false), "入れ替えできるのに満杯と判定された");
+		// フィルターに合わないアイテムには、しまえるピッカーが無いので知らせない
+		PickerData.setFilter(player.getInventory().getItem(0), List.of(new ItemStack(Items.DIRT)));
+		player.getInventory().setItem(20, ItemStack.EMPTY);
+		helper.assertTrue(!AutoCollector.noRoomLeft(player, stone, false), "しまえるピッカーが無いのに満杯と判定された");
 		helper.succeed();
 	}
 
@@ -366,7 +414,7 @@ public class PickerServerGameTests {
 			}
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
 			BulkShape plane = BulkShape.rect(3, 3, 1);
-			BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane));
+			BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane, plane));
 			player.gameMode.destroyBlock(origin);
 			BulkBreakState.remove(player);
 			int atFeet = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(1.0)).size();
@@ -377,6 +425,53 @@ public class PickerServerGameTests {
 		} finally {
 			ModConfig.setBulkBreakGatherDrops(original);
 		}
+		helper.succeed();
+	}
+
+	/**
+	 * クワで育ちきった小麦を壊すと、3×3 の育ちきった小麦をまとめて収穫し、age 0 で植え直す。育ち途中の小麦は残る（4.11.9、決定 #61）。
+	 * 横を向いていても水平の面になる。
+	 */
+	@GameTest
+	public void hoeHarvestsAndReplants(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = player(helper);
+		player.setGameMode(GameType.SURVIVAL);
+		BlockPos stand = helper.absolutePos(new BlockPos(3, 1, 5));
+		player.snapTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180.0F, 0.0F);
+		BlockPos origin = stand.north(3);
+		BlockState mature = Blocks.WHEAT.defaultBlockState().setValue(BlockStateProperties.AGE_7, 7);
+		BlockState growing = Blocks.WHEAT.defaultBlockState().setValue(BlockStateProperties.AGE_7, 3);
+		BlockPos young = origin.east().north();
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				BlockPos pos = origin.offset(dx, 0, dz);
+				level.setBlockAndUpdate(pos.below(), Blocks.FARMLAND.defaultBlockState());
+				level.setBlockAndUpdate(pos, pos.equals(young) ? growing : mature);
+			}
+		}
+		ItemStack hoe = new ItemStack(Items.IRON_HOE);
+		player.setItemInHand(InteractionHand.MAIN_HAND, hoe);
+		// 起点の分の種は、ほかの作物のドロップが少なくても足りるよう、インベントリにも1つ入れておく
+		player.getInventory().setItem(20, new ItemStack(Items.WHEAT_SEEDS));
+		BulkShape plane = BulkShape.rect(3, 3, 1);
+		BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane, plane));
+		player.gameMode.destroyBlock(origin);
+		BulkBreakState.remove(player);
+
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				BlockPos pos = origin.offset(dx, 0, dz);
+				BlockState state = level.getBlockState(pos);
+				BlockState expected = pos.equals(young) ? growing : Blocks.WHEAT.defaultBlockState();
+				helper.assertTrue(state.equals(expected), "(" + dx + ", " + dz + ") が " + expected + " でない: " + state);
+			}
+		}
+		// bulkBreakGatherDrops の設定によっては足元に集まるので、プレイヤーの位置まで含めて数える
+		int wheat = level.getEntitiesOfClass(ItemEntity.class, new AABB(origin).inflate(5.0)).stream()
+				.filter(e -> e.getItem().is(Items.WHEAT)).mapToInt(e -> e.getItem().getCount()).sum();
+		helper.assertValueEqual(wheat, 8, "収穫した小麦");
+		helper.assertValueEqual(hoe.getDamageValue(), 0, "クワの耐久値の減り（作物の硬さは 0）");
 		helper.succeed();
 	}
 
@@ -397,7 +492,7 @@ public class PickerServerGameTests {
 		PickerData.setFilter(picker, List.of(new ItemStack(Items.COBBLESTONE)));
 		player.getInventory().setItem(8, picker);
 		BulkShape plane = BulkShape.rect(3, 3, 1);
-		BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane));
+		BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane, plane));
 
 		player.gameMode.destroyBlock(origin);
 		// 足元に集まったアイテムに触れる（本物のプレイヤーなら次のティックで触れる）

@@ -54,7 +54,9 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	public static final int BUTTON_GAP = 4;
 	public static final int CONTENTS_BUTTON_WIDTH = 62;
 	public static final int TOGGLE_BUTTON_WIDTH = LABEL_WIDTH - BUTTON_GAP - CONTENTS_BUTTON_WIDTH;
-	public static final int SWAP_BUTTON_WIDTH = LABEL_WIDTH;
+	/** 2行目は「入れ替え」と「除外」を半分ずつ（設計書 4.6.3）。 */
+	public static final int SWAP_BUTTON_WIDTH = (LABEL_WIDTH - BUTTON_GAP) / 2;
+	public static final int EXCLUDE_BUTTON_WIDTH = LABEL_WIDTH - BUTTON_GAP - SWAP_BUTTON_WIDTH;
 	/** 横に出したアイテム一覧と設定画面のすき間。 */
 	public static final int BESIDE_GAP = 2;
 	public static final int BESIDE_TOTAL_WIDTH = ItemListPanel.WIDTH + BESIDE_GAP + ShulkerPickerMenu.IMAGE_WIDTH;
@@ -64,6 +66,7 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	private Button toggleButton;
 	private Button contentsButton;
 	private Button swapButton;
+	private Button excludeButton;
 	/** 横に出しているアイテム一覧。閉じていれば null。 */
 	private @Nullable ItemListPanel besidePanel;
 	/** 一覧で選んだアイテムを入れる見本スロット（0〜8）。 */
@@ -103,6 +106,10 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 		swapButton = addRenderableWidget(Button.builder(swapText(), button -> press(ShulkerPickerMenu.BUTTON_SWAP))
 				.tooltip(Tooltip.create(tr("button", "swap.tooltip")))
 				.bounds(leftPos + MARGIN_X, topPos + SWAP_BUTTON_Y, SWAP_BUTTON_WIDTH, BUTTON_HEIGHT).build());
+		excludeButton = addRenderableWidget(Button.builder(excludeText(), button -> press(ShulkerPickerMenu.BUTTON_EXCLUDE))
+				.tooltip(Tooltip.create(tr("button", "exclude.tooltip")))
+				.bounds(leftPos + MARGIN_X + SWAP_BUTTON_WIDTH + BUTTON_GAP, topPos + SWAP_BUTTON_Y, EXCLUDE_BUTTON_WIDTH, BUTTON_HEIGHT)
+				.build());
 		updateButtons();
 	}
 
@@ -291,6 +298,9 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 		if (swapButton != null) {
 			swapButton.setMessage(swapText());
 		}
+		if (excludeButton != null) {
+			excludeButton.setMessage(excludeText());
+		}
 	}
 
 	private Component toggleText() {
@@ -299,6 +309,10 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 
 	private Component swapText() {
 		return tr("button", "swap", onOff(PickerData.swapsFull(menu.currentPicker())));
+	}
+
+	private Component excludeText() {
+		return tr("button", "exclude", onOff(PickerData.excludesFilter(menu.currentPicker())));
 	}
 
 	private static Component onOff(boolean on) {
@@ -349,7 +363,8 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 					STATUS_LINE2_Y, TEXT_COLOR);
 		}
 
-		graphics.text(font, fit(font, tr("container", "filter_hint").getString(), LABEL_WIDTH),
+		graphics.text(font, fit(font, tr("container",
+				PickerData.excludesFilter(menu.currentPicker()) ? "filter_exclude_hint" : "filter_hint").getString(), LABEL_WIDTH),
 				MARGIN_X, ShulkerPickerMenu.FILTER_Y - 11, TEXT_COLOR, false);
 	}
 

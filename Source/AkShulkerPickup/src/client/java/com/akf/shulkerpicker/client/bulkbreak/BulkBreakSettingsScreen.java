@@ -30,7 +30,9 @@ public class BulkBreakSettingsScreen extends Screen {
 	public static final int TITLE_ROW_HEIGHT = 18;
 	private static final int TITLE_Y = 7;
 	private static final int TAB_Y = 18;
-	private static final int TAB_WIDTH = 84;
+	private static final int TAB_GAP = 4;
+	/** 道具のタブ（ツルハシ・シャベル・斧・クワ）を1行に並べる幅。 */
+	private static final int TAB_WIDTH = (WIDTH - MARGIN * 2 - TAB_GAP * (ToolKind.values().length - 1)) / ToolKind.values().length;
 	private static final int ROW_HEIGHT = 20;
 	private static final int CANDIDATE_Y = 41;
 	public static final int CANDIDATE_LABEL_WIDTH = 50;
@@ -116,13 +118,12 @@ public class BulkBreakSettingsScreen extends Screen {
 
 		// 道具のタブ。今の道具は押せなくして示す
 		ToolKind[] kinds = ToolKind.values();
-		int tabGap = (WIDTH - MARGIN * 2 - TAB_WIDTH * kinds.length) / (kinds.length - 1);
 		for (int i = 0; i < kinds.length; i++) {
 			ToolKind k = kinds[i];
 			Button tab = Button.builder(ClientBulkBreakState.toolName(k), b -> {
 				kind = k;
 				rebuildWidgets();
-			}).bounds(left + MARGIN + i * (TAB_WIDTH + tabGap), top + TAB_Y, TAB_WIDTH, ROW_HEIGHT).build();
+			}).bounds(left + MARGIN + i * (TAB_WIDTH + TAB_GAP), top + TAB_Y, TAB_WIDTH, ROW_HEIGHT).build();
 			tab.active = k != kind;
 			addRenderableWidget(tab);
 		}

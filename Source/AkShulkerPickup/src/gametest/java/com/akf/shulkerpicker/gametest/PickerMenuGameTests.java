@@ -75,13 +75,17 @@ public class PickerMenuGameTests {
 		menu.broadcastChanges();
 		helper.assertTrue(PickerData.getFilter(held(player)).get(3).isEmpty(), "Shift+クリックで見本が消えない");
 
-		// ボタン：オン／オフ、入れ替え
+		// ボタン：オン／オフ、入れ替え、除外
 		menu.clickMenuButton(player, ShulkerPickerMenu.BUTTON_TOGGLE);
 		helper.assertTrue(PickerData.isPaused(held(player)), "オン／オフのボタンで一時停止にならない");
 		menu.clickMenuButton(player, ShulkerPickerMenu.BUTTON_TOGGLE);
 		helper.assertTrue(!PickerData.isPaused(held(player)), "もう一度押しても動作中に戻らない");
 		menu.clickMenuButton(player, ShulkerPickerMenu.BUTTON_SWAP);
 		helper.assertTrue(!PickerData.swapsFull(held(player)), "入れ替えのボタンでオフにならない");
+		menu.clickMenuButton(player, ShulkerPickerMenu.BUTTON_EXCLUDE);
+		helper.assertTrue(PickerData.excludesFilter(held(player)), "除外のボタンでオンにならない");
+		menu.clickMenuButton(player, ShulkerPickerMenu.BUTTON_EXCLUDE);
+		helper.assertTrue(!PickerData.excludesFilter(held(player)), "除外のボタンをもう一度押してもオフに戻らない");
 
 		// ピッカーのスロットはロック：クリックでも数字キーの入れ替えでも動かない
 		menu.clicked(menuSlot(menu, player, 0), 0, ContainerInput.PICKUP, player);

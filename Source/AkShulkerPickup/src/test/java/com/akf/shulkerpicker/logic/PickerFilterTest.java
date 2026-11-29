@@ -61,6 +61,35 @@ class PickerFilterTest {
 	}
 
 	@Test
+	void excludeModeCollectsEverythingElse() {
+		List<ItemStack> f = filter(new ItemStack(Items.COBBLESTONE), new ItemStack(Items.DIRT));
+		// 除外モード：フィルターに入れたものはしまわず、それ以外をしまう（設計書 4.5.1、決定 #59）
+		assertFalse(PickerFilter.matches(f, new ItemStack(Items.COBBLESTONE, 12), false, true));
+		assertFalse(PickerFilter.matches(f, new ItemStack(Items.DIRT), false, true));
+		assertTrue(PickerFilter.matches(f, new ItemStack(Items.DIAMOND), false, true));
+		// 除外モードでないときは今までどおり
+		assertTrue(PickerFilter.matches(f, new ItemStack(Items.COBBLESTONE), false, false));
+		assertFalse(PickerFilter.matches(f, new ItemStack(Items.DIAMOND), false, false));
+	}
+
+	@Test
+	void excludeModeFollowsMatchSetting() {
+		List<ItemStack> f = filter(named(new ItemStack(Items.DIAMOND_SWORD), "Keep"));
+		// 種類だけで比べるなら、名前の違う剣も除外される
+		assertFalse(PickerFilter.matches(f, named(new ItemStack(Items.DIAMOND_SWORD), "Other"), false, true));
+		// コンポーネントまで比べるなら、名前の違う剣はしまう
+		assertTrue(PickerFilter.matches(f, named(new ItemStack(Items.DIAMOND_SWORD), "Other"), true, true));
+		assertFalse(PickerFilter.matches(f, named(new ItemStack(Items.DIAMOND_SWORD), "Keep"), true, true));
+	}
+
+	@Test
+	void excludeModeWithEmptyFilterCollectsEverything() {
+		List<ItemStack> empty = filter();
+		assertTrue(PickerFilter.matches(empty, new ItemStack(Items.COBBLESTONE), false, true));
+		assertTrue(PickerFilter.matches(empty, new ItemStack(Items.DIAMOND_SWORD), true, true));
+	}
+
+	@Test
 	void filterWithGapsStillMatches() {
 		NonNullList<ItemStack> f = filter();
 		f.set(5, new ItemStack(Items.DIRT));

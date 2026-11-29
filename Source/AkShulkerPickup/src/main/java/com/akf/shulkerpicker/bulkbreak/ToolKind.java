@@ -9,14 +9,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 一括破壊の対象の道具の種類（設計書 4.11.2）。この順（ツルハシ → シャベル → 斧）に調べる。 */
+/** 一括破壊の対象の道具の種類（設計書 4.11.2）。この順（ツルハシ → シャベル → 斧 → クワ）に調べる。 */
 public enum ToolKind {
 	PICKAXE("pickaxe", ItemTags.PICKAXES, BlockTags.MINEABLE_WITH_PICKAXE, List.of(
 			BulkShape.rect(3, 3, 1), BulkShape.rect(3, 3, 3), BulkShape.rect(5, 5, 5), BulkShape.connected())),
 	SHOVEL("shovel", ItemTags.SHOVELS, BlockTags.MINEABLE_WITH_SHOVEL, List.of(
 			BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 1), BulkShape.connected())),
 	AXE("axe", ItemTags.AXES, BlockTags.MINEABLE_WITH_AXE, List.of(
-			BulkShape.connected(), BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 1)));
+			BulkShape.connected(), BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 1))),
+	/** 育ちきった作物の収穫と植え直し（4.11.9、決定 #61）。mineable/hoe は使わない。 */
+	HOE("hoe", ItemTags.HOES, BulkBreakRules.HARVEST, List.of(
+			BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 1), BulkShape.rect(9, 9, 1), BulkShape.connected()));
 
 	private final String id;
 	private final TagKey<Item> itemTag;
@@ -36,6 +39,11 @@ public enum ToolKind {
 
 	public TagKey<Block> mineable() {
 		return mineable;
+	}
+
+	/** 作物を収穫して植え直す種類か（クワ。4.11.9）。 */
+	public boolean harvests() {
+		return this == HOE;
 	}
 
 	/** 既定の候補（設計書 4.11.2）。 */

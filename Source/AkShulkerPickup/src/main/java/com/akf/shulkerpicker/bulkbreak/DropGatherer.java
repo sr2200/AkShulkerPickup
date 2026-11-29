@@ -8,6 +8,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -73,6 +75,28 @@ public final class DropGatherer {
 			watchPlayer = player;
 			watchGather = gather;
 		}
+	}
+
+	/**
+	 * 覚えているドロップから、そのアイテムを1つ減らす（クワの植え直しの種。4.11.9）。減らせたら true。
+	 */
+	public static boolean takeOne(Item item) {
+		if (level == null) {
+			return false;
+		}
+		for (Entity entity : CAPTURED) {
+			if (entity instanceof ItemEntity drop && !drop.isRemoved() && drop.getItem().is(item)) {
+				ItemStack stack = drop.getItem();
+				if (stack.getCount() <= 1) {
+					drop.discard();
+				} else {
+					// 同じオブジェクトを setItem しても変更と見なされないので、コピーを入れる
+					drop.setItem(stack.copyWithCount(stack.getCount() - 1));
+				}
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static void moveToFeet(Entity entity, Player player) {

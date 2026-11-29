@@ -56,7 +56,7 @@ public final class PickerTooltip {
 			if (PickerFilter.isEmpty(filter)) {
 				out.add(tr("filter_none").withStyle(ChatFormatting.GRAY));
 			} else {
-				out.add(tr("filter").withStyle(ChatFormatting.GRAY));
+				out.add(tr(PickerData.excludesFilter(stack) ? "filter_exclude" : "filter").withStyle(ChatFormatting.GRAY));
 				for (ItemStack sample : filter) {
 					if (!sample.isEmpty()) {
 						out.add(Component.literal("  ").append(sample.getHoverName()).withStyle(ChatFormatting.DARK_GRAY));

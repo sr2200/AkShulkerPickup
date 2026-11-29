@@ -446,7 +446,7 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void setMode(ServerPlayer player, boolean enabled, SneakMode sneak, BulkShape shape) {
-		BulkBreakState.set(player, new BulkBreakMode(enabled, sneak, shape, shape, shape));
+		BulkBreakState.set(player, new BulkBreakMode(enabled, sneak, shape, shape, shape, shape));
 	}
 
 	/** 起点を中心にした北向きの 3×3 の面を埋める。 */

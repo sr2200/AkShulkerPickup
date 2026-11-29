@@ -26,6 +26,7 @@ public class ShulkerPickerMenu extends PickerMenuBase {
 	public static final int BUTTON_TOGGLE = 0;
 	public static final int BUTTON_CONTENTS = 1;
 	public static final int BUTTON_SWAP = 2;
+	public static final int BUTTON_EXCLUDE = 3;
 
 	// 画面の配置（設計書 4.6。背景テクスチャ shulker_picker.png と tools/gen_gui_textures.py に合わせる）
 	public static final int IMAGE_WIDTH = 194;
@@ -211,6 +212,12 @@ public class ShulkerPickerMenu extends PickerMenuBase {
 			case BUTTON_SWAP -> {
 				if (canWriteBack()) {
 					PickerData.setSwapsFull(picker, !PickerData.swapsFull(picker));
+				}
+				return true;
+			}
+			case BUTTON_EXCLUDE -> {
+				if (canWriteBack()) {
+					PickerData.setExcludesFilter(picker, !PickerData.excludesFilter(picker));
 				}
 				return true;
 			}

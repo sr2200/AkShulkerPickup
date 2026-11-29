@@ -1,18 +1,28 @@
 package com.akf.shulkerpicker.bulkbreak;
 
 import com.akf.shulkerpicker.AkShulkerPicker;
+import java.util.Collections;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 
 /** 一括破壊で壊してよいブロックの判定（設計書 4.11.3）。サーバーと、クライアントの枠（4.11.4）の両方で使う。 */
 public final class BulkBreakRules {
 	/** 一括破壊で壊さないブロック（データパックで足せる）。 */
 	public static final TagKey<Block> EXCLUDED = TagKey.create(Registries.BLOCK, AkShulkerPicker.id("bulk_break_excluded"));
+
+	/** クワでまとめて収穫して植え直す作物（4.11.9。データパックで足せる）。 */
+	public static final TagKey<Block> HARVEST = TagKey.create(Registries.BLOCK, AkShulkerPicker.id("bulk_harvest"));
+
+	/** 作物の育ち具合の状態の名前（4.11.9）。 */
+	private static final String AGE = "age";
 
 	/** つながりで同じと見なす組のタグのパスの頭（4.11.2）。 */
 	public static final String GROUP_PREFIX = "bulk_break_group/";
@@ -31,10 +41,38 @@ public final class BulkBreakRules {
 			return null;
 		}
 		ToolKind kind = ToolKind.forBreak(tool, origin);
-		if (kind == null || !tool.isCorrectToolForDrops(origin)) {
+		if (kind == null) {
 			return null;
 		}
-		return kind;
+		// 作物は道具を選ばずにドロップするので、クワは育ちきっていることを条件にする（4.11.3）
+		boolean ok = kind.harvests() ? isMature(origin) : tool.isCorrectToolForDrops(origin);
+		return ok ? kind : null;
+	}
+
+	/** 範囲の向きに使う見ている向き。クワはいつも水平の面にするので、下を見ているものとして扱う（4.11.2）。 */
+	public static Direction look(ToolKind kind, Direction nearest) {
+		return kind.harvests() ? Direction.DOWN : nearest;
+	}
+
+	/** 整数の age が最大の作物か（4.11.9）。age が無ければ false。 */
+	public static boolean isMature(BlockState state) {
+		IntegerProperty age = age(state);
+		return age != null && state.getValue(age) == Collections.max(age.getPossibleValues());
+	}
+
+	/** 植え直した状態（age を最小にし、ほかの状態はそのまま）。age が無ければ null。 */
+	public static BlockState replanted(BlockState state) {
+		IntegerProperty age = age(state);
+		return age == null ? null : state.setValue(age, Collections.min(age.getPossibleValues()));
+	}
+
+	private static IntegerProperty age(BlockState state) {
+		for (Property<?> property : state.getProperties()) {
+			if (property instanceof IntegerProperty integer && property.getName().equals(AGE)) {
+				return integer;
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -44,8 +82,14 @@ public final class BulkBreakRules {
 	 */
 	public static boolean canBreakTogether(BlockGetter level, BlockPos pos, BlockState state, BlockState origin, ToolKind kind,
 			ItemStack tool, BulkShape.Type type, float originHardness, double hardnessMargin) {
-		if (state.isAir() || state.hasBlockEntity() || state.is(EXCLUDED) || !state.is(kind.mineable())
-				|| !tool.isCorrectToolForDrops(state)) {
+		if (state.isAir() || state.hasBlockEntity() || state.is(EXCLUDED) || !state.is(kind.mineable())) {
+			return false;
+		}
+		if (kind.harvests()) {
+			// 育ちきった作物だけ。硬さは調べない（作物の硬さは 0。4.11.9）
+			return isMature(state) && (!type.sameBlockOnly() || sameGroup(state, origin));
+		}
+		if (!tool.isCorrectToolForDrops(state)) {
 			return false;
 		}
 		float hardness = state.getDestroySpeed(level, pos);

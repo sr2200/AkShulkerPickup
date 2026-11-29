@@ -111,6 +111,9 @@ class ModConfigTest {
 				ModConfig.toolShapes(ToolKind.PICKAXE).shapes());
 		assertEquals(BulkShape.Type.CONNECTED, ModConfig.toolShapes(ToolKind.AXE).current().type());
 		assertTrue(ModConfig.toolShapes(ToolKind.SHOVEL).shapes().stream().allMatch(s -> s.depth() == 1));
+		// クワは 3×3×1 → 5×5×1 → 9×9×1 → つながり（決定 #61）
+		assertEquals(List.of(BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 1), BulkShape.rect(9, 9, 1), BulkShape.connected()),
+				ModConfig.toolShapes(ToolKind.HOE).shapes());
 	}
 
 	@Test

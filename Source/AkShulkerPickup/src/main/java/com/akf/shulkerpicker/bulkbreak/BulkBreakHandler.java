@@ -2,19 +2,25 @@ package com.akf.shulkerpicker.bulkbreak;
 
 import com.akf.shulkerpicker.config.ModConfig;
 import com.akf.shulkerpicker.logic.PickerFeedback;
+import com.akf.shulkerpicker.logic.AutoCollector;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
 
 /**
  * 一括破壊（設計書 4.11.5・4.11.7）。Fabric API の PlayerBlockBreakEvents から呼ぶ。Mixin は使わない。
@@ -58,7 +64,7 @@ public final class BulkBreakHandler {
 		}
 		BulkShape shape = mode.shape(kind);
 		pending = new Pending(serverPlayer, pos.immutable(), state, kind, shape, tool, state.getDestroySpeed(level, pos),
-				Direction.orderedByNearest(player)[0], player.getDirection());
+				BulkBreakRules.look(kind, Direction.orderedByNearest(player)[0]), player.getDirection());
 		DropGatherer.start(serverLevel);
 		return true;
 	}
@@ -101,8 +107,10 @@ public final class BulkBreakHandler {
 				pos -> level.isLoaded(pos) && level.getWorldBorder().isWithinBounds(pos) && level.mayInteract(player, pos)
 						&& BulkBreakRules.canBreakTogether(level, pos, level.getBlockState(pos), p.state(), p.kind(), p.tool(),
 								p.shape().type(), p.hardness(), margin));
-		if (targets.isEmpty()) {
-			return;
+		// クワ：壊した作物の位置と状態（植え直しに使う。起点も含める。4.11.9）
+		List<Harvested> harvested = new ArrayList<>();
+		if (p.kind().harvests()) {
+			harvested.add(new Harvested(p.pos(), p.state()));
 		}
 		int broken = 0;
 		breaking = true;
@@ -125,6 +133,9 @@ public final class BulkBreakHandler {
 					continue;
 				}
 				if (player.gameMode.destroyBlock(pos)) {
+					if (p.kind().harvests()) {
+						harvested.add(new Harvested(pos, state));
+					}
 					// バニラは壊したプレイヤー自身には壊れる見た目を送らないので、送る（4.11.5）
 					int event = broken < SOUND_LIMIT ? LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK : LevelEvent.PARTICLES_DESTROY_BLOCK;
 					player.connection.send(new ClientboundLevelEventPacket(event, pos, Block.getId(state), false));
@@ -134,5 +145,44 @@ public final class BulkBreakHandler {
 		} finally {
 			breaking = false;
 		}
+		if (!harvested.isEmpty()) {
+			replant(level, player, harvested);
+		}
+	}
+
+	private record Harvested(BlockPos pos, BlockState state) {
+	}
+
+	/**
+	 * 収穫した作物を age 0 で植え直す（4.11.9）。種は、この一括破壊で出たドロップから、無ければインベントリから1つ使う。
+	 * 起点のドロップはまだ出ていないので、起点にもほかのドロップかインベントリの種を使う。
+	 */
+	private static void replant(ServerLevel level, ServerPlayer player, List<Harvested> harvested) {
+		for (Harvested h : harvested) {
+			BlockState young = BulkBreakRules.replanted(h.state());
+			Item seed = h.state().getBlock().asItem();
+			if (young == null || seed == Items.AIR || !level.getBlockState(h.pos()).isAir() || !young.canSurvive(level, h.pos())) {
+				continue;
+			}
+			if (!player.hasInfiniteMaterials() && !DropGatherer.takeOne(seed) && !takeFromInventory(player, seed)) {
+				continue;
+			}
+			level.setBlock(h.pos(), young, Block.UPDATE_ALL);
+			level.gameEvent(GameEvent.BLOCK_PLACE, h.pos(), GameEvent.Context.of(player, young));
+		}
+	}
+
+	/** インベントリ（メイン → ホットバー → オフハンドの順）から1つ減らす。減らせたら true。 */
+	private static boolean takeFromInventory(ServerPlayer player, Item item) {
+		Inventory inventory = player.getInventory();
+		for (int slot : AutoCollector.swapSearchOrder()) {
+			ItemStack stack = inventory.getItem(slot);
+			if (stack.is(item)) {
+				stack.shrink(1);
+				inventory.setChanged();
+				return true;
+			}
+		}
+		return false;
 	}
 }
