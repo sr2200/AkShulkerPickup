@@ -298,7 +298,7 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 		}
 	}
 
-	/** オンのあいだは道具を持っていなくても「一括：オン」が灰色で出ること（決定 #63）。 */
+	/** オンのあいだは道具を持っていなくても「一括破壊：オン」が灰色で出ること（決定 #63）。 */
 	private void checkHudWithoutTool(ClientGameTestContext context) {
 		int slot = context.computeOnClient(client -> client.player.getInventory().getSelectedSlot());
 		int empty = context.computeOnClient(client -> {
@@ -317,7 +317,7 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 		context.waitTicks(2);
 		Component hud = context.computeOnClient(client -> BulkBreakHud.text(client.player));
 		if (hud == null || !hud.getString().equals(Component.translatable("hud.ak_shulker_picker.bulk_break_on").getString())) {
-			problems.add("オンで道具を持っていないのに「一括：オン」が出ない（" + (hud == null ? "null" : hud.getString()) + "）");
+			problems.add("オンで道具を持っていないのに「一括破壊：オン」が出ない（" + (hud == null ? "null" : hud.getString()) + "）");
 		}
 		if (context.computeOnClient(client -> BulkBreakHud.active(client.player))) {
 			problems.add("道具を持っていないのに HUD が白い");
