@@ -221,6 +221,8 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void openSettings(ClientGameTestContext context, TestSingleplayerContext singleplayer, ItemStack picker) {
+		// 前の画面が開いたままだと、waitForScreen が古い画面ですぐ戻り、そのあと閉じて screen() が null になる。先に閉じきるのを待つ
+		closeScreen(context, singleplayer);
 		singleplayer.getServer().runOnServer(server -> PickerMenus.openSettings(givePicker(server, picker), data()));
 		context.waitForScreen(ShulkerPickerScreen.class);
 		// スロットの同期とボタンの更新（containerTick）を待つ
@@ -228,6 +230,8 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void openContents(ClientGameTestContext context, TestSingleplayerContext singleplayer, ItemStack picker) {
+		// 前の画面が開いたままだと、waitForScreen が古い画面ですぐ戻り、そのあと閉じて screen() が null になる。先に閉じきるのを待つ
+		closeScreen(context, singleplayer);
 		singleplayer.getServer().runOnServer(server -> PickerMenus.openContents(givePicker(server, picker), data()));
 		context.waitForScreen(PickerContentsScreen.class);
 		context.waitTicks(3);

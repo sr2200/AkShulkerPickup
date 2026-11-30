@@ -164,6 +164,7 @@ Ak Shulker Picker:
   テストの追加（2026-11-29）:
     ✔ サーバー GameTest：登録をはじく場合（registerFromBlockRefusals：ロック付き・開いている途中・登録済みのピッカー入り（じかに・バンドルの中）・ルートテーブル付きはブロックも中身も残る、未登録のピッカー入りは登録できる、登録済みのピッカーでは何も変わらない）、共通の判定（registrationCheckWithPickers）、見本のパケットの確かめ（filterSamplePayloadIsChecked）、燃えると中身だけ落ちる（burningPickerDropsOnlyContents）、enabled = false で自動収納しない（disabledConfigStopsCollecting）、/ak_shulker_picker reload と壊れたファイル（reloadCommand）。runGameTest 31件とも通った @done(26-11-29 17:31)
     ☐ 手動：観戦モードで見本のパケットが無視されること（GameTest の仮のプレイヤーはクリエイティブのままでゲームモードを変えられない）
+    ✔ 自動テストの一覧（Docs/自動テスト一覧.md）を作り、すべて実行する。クライアント GameTest の openSettings / openContents が前の画面が閉じる前に進むことがあったのを直す @done(26-11-30 19:15)
 
   追加機能（2026-11-29。設計書 決定 #63）:
     ✔ 一括破壊がオンのあいだはいつも HUD を出す（道具を持っていないときは「一括：オン」を灰色で。場所は今と同じホットバーの左）。翻訳キー hud.bulk_break_on、クライアント GameTest（checkHudWithoutTool） @done(26-11-29 18:20)
