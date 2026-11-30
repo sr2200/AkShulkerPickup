@@ -202,6 +202,64 @@ public class PickerMenuGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * 設定画面のボタン 1 で中身画面へ、中身画面のボタン 0 で設定画面へ戻る（4.6.3、4.7）。
+	 * 行き来しても、中身もフィルターも増えたり減ったりしない。未登録のピッカーではボタン 1 を押しても中身画面は開かない。
+	 */
+	@GameTest
+	public void switchBetweenSettingsAndContents(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack shulker = new ItemStack(Items.SHULKER_BOX);
+		List<ItemStack> contents = new ArrayList<>(PickerData.getContents(shulker));
+		contents.set(0, new ItemStack(Items.DIAMOND, 7));
+		PickerData.setContents(shulker, contents);
+		ItemStack picker = new ItemStack(ModItems.SHULKER_PICKER);
+		PickerData.setStored(picker, shulker);
+		player.getInventory().setItem(0, picker);
+		player.getInventory().setItem(12, new ItemStack(Items.IRON_INGOT, 9));
+
+		PickerMenus.openSettings(player, PickerMenuData.of(player, InteractionHand.MAIN_HAND));
+		ShulkerPickerMenu settings = (ShulkerPickerMenu) player.containerMenu;
+		// 見本を1つ置いてから中身画面へ
+		settings.clicked(menuSlot(settings, player, 12), 0, ContainerInput.QUICK_MOVE, player);
+		settings.broadcastChanges();
+		settings.clickMenuButton(player, ShulkerPickerMenu.BUTTON_CONTENTS);
+		helper.assertTrue(player.containerMenu instanceof PickerContentsMenu, "ボタン 1 で中身画面が開かない");
+
+		// 中身画面でダイヤを出し、鉄を入れてから設定画面へ戻る
+		PickerContentsMenu contentsMenu = (PickerContentsMenu) player.containerMenu;
+		contentsMenu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
+		contentsMenu.clicked(menuSlot(contentsMenu, player, 12), 0, ContainerInput.QUICK_MOVE, player);
+		contentsMenu.broadcastChanges();
+		contentsMenu.clickMenuButton(player, PickerContentsMenu.BUTTON_BACK);
+		helper.assertTrue(player.containerMenu instanceof ShulkerPickerMenu, "ボタン 0 で設定画面に戻らない");
+
+		// もう2往復して、何もしなければ変わらないこと
+		for (int i = 0; i < 2; i++) {
+			player.containerMenu.clickMenuButton(player, ShulkerPickerMenu.BUTTON_CONTENTS);
+			helper.assertTrue(player.containerMenu instanceof PickerContentsMenu, (i + 2) + " 回目：中身画面が開かない");
+			player.containerMenu.clickMenuButton(player, PickerContentsMenu.BUTTON_BACK);
+			helper.assertTrue(player.containerMenu instanceof ShulkerPickerMenu, (i + 2) + " 回目：設定画面に戻らない");
+		}
+		player.closeContainer();
+
+		List<ItemStack> now = PickerData.getContents(PickerData.getStored(held(player)));
+		helper.assertValueEqual(countIn(now, Items.DIAMOND), 0, "中身のダイヤ");
+		helper.assertValueEqual(countIn(now, Items.IRON_INGOT), 9, "中身の鉄");
+		helper.assertValueEqual(count(player, Items.DIAMOND), 7, "インベントリのダイヤ");
+		helper.assertValueEqual(count(player, Items.IRON_INGOT), 0, "インベントリの鉄（複製）");
+		helper.assertTrue(PickerData.getFilter(held(player)).get(0).is(Items.IRON_INGOT), "見本が消えた: " + PickerData.getFilter(held(player)));
+
+		// 未登録のピッカーでは、ボタン 1 を押しても設定画面のまま
+		ServerPlayer other = player(helper);
+		other.getInventory().setItem(0, new ItemStack(ModItems.SHULKER_PICKER));
+		PickerMenus.openSettings(other, PickerMenuData.of(other, InteractionHand.MAIN_HAND));
+		other.containerMenu.clickMenuButton(other, ShulkerPickerMenu.BUTTON_CONTENTS);
+		helper.assertTrue(other.containerMenu instanceof ShulkerPickerMenu, "未登録なのに中身画面が開いた");
+		other.closeContainer();
+		helper.succeed();
+	}
+
 	// ---- 補助 ----
 
 	@SuppressWarnings("removal")

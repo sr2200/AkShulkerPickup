@@ -71,11 +71,13 @@ public final class PickerRegistration {
 		return shulker;
 	}
 
-	/** インベントリへ返す。入らなければ足元に落とす（設計書 4.4.2）。 */
+	/**
+	 * インベントリへ返す。入らなければ足元に落とす（設計書 4.4.2）。
+	 * Inventory#add はクリエイティブでは入りきらない分を消してしまう（中身ごと消える）ので使わない。
+	 * placeItemBackInInventory は空きスロットを探してから入れ、無ければ落とす。
+	 */
 	public static void giveOrDrop(Player player, ItemStack stack) {
-		if (!player.getInventory().add(stack) && !stack.isEmpty()) {
-			player.drop(stack, false, Prediction.SERVER_ONLY);
-		}
+		player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
 	}
 
 	public static void playRegisterSound(Player player) {

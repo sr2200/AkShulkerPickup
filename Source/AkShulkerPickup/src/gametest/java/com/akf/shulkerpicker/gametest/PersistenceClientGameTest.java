@@ -16,7 +16,7 @@ import net.minecraft.world.item.Items;
 
 /**
  * ワールドを読み込み直しても、ピッカーごとの設定（登録シュルカーと中身、フィルター、一時停止、入れ替え）が残ること（設計書 4.10）。
- * あわせて、一括破壊のオン／オフは保存せず、入り直すとオフから始まること（4.11.1）。
+ * あわせて、一括破壊のオン／オフは保存せず、切断するとサーバーの状態が消え、入り直すとオフから始まること（4.11.1）。
  */
 public class PersistenceClientGameTest implements FabricClientGameTest {
 	@Override
@@ -26,6 +26,7 @@ public class PersistenceClientGameTest implements FabricClientGameTest {
 		}
 		List<String> problems = new ArrayList<>();
 		TestWorldSave save;
+		ServerPlayer leaving;
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 			save = singleplayer.getWorldSave();
 			singleplayer.getServer().runOnServer(server -> {
@@ -35,6 +36,16 @@ public class PersistenceClientGameTest implements FabricClientGameTest {
 			});
 			context.runOnClient(client -> ClientBulkBreakState.setEnabled(true));
 			context.waitTicks(5);
+			// サーバーにオンが届いていること。プレイヤーを覚えておき、切断したあとに状態が消えたかを見る
+			leaving = singleplayer.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst());
+			boolean onBeforeLeave = singleplayer.getServer().computeOnServer(server -> BulkBreakState.get(leaving).enabled());
+			if (!onBeforeLeave) {
+				problems.add("一括破壊のオンがサーバーに届いていない");
+			}
+		}
+		// ワールドを閉じた（切断した）ら、サーバーのプレイヤーごとの一括破壊の状態は消える（設計書 4.11.1。DISCONNECT で remove）
+		if (BulkBreakState.get(leaving).enabled()) {
+			problems.add("切断したのに、サーバーに一括破壊の状態が残っている");
 		}
 
 		try (TestSingleplayerContext singleplayer = save.open()) {

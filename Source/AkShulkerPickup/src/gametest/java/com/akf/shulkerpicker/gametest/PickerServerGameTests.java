@@ -44,6 +44,16 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.stats.Stat;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.inventory.ClickAction;
@@ -843,6 +853,231 @@ public class PickerServerGameTests {
 				throw new UnsupportedOperationException("not used in tests");
 			}
 		};
+	}
+
+	// ---- ワールドでの操作の残り（W3・W4・W5・W6。設計書 4.2.1、4.4、9章） ----
+
+	/** W3：空中か、何も起きないブロックを右クリックすると設定画面が開く。未登録でも登録済みでも同じで、登録状態は変わらない。 */
+	@GameTest
+	public void useOpensSettings(GameTestHelper helper) {
+		BlockPos stone = new BlockPos(2, 1, 2);
+		helper.setBlock(stone, Blocks.STONE);
+		BlockPos abs = helper.absolutePos(stone);
+		for (ItemStack picker : List.of(new ItemStack(ModItems.SHULKER_PICKER), registeredPicker(Items.SHULKER_BOX))) {
+			boolean registered = PickerData.isRegistered(picker);
+			String what = registered ? "登録済み" : "未登録";
+			ServerPlayer player = player(helper);
+			player.setItemInHand(InteractionHand.MAIN_HAND, picker);
+			// 何も起きないブロックでは、ピッカーはブロックの操作をせず（PASS）、バニラが use を呼ぶ
+			InteractionResult onBlock = PickerBlockInteraction.interact(player, helper.getLevel(), InteractionHand.MAIN_HAND,
+					new BlockHitResult(Vec3.atCenterOf(abs).add(0, 0.5, 0), Direction.UP, abs, false));
+			helper.assertValueEqual(onBlock, InteractionResult.PASS, what + "：石への右クリックの結果");
+			InteractionResult result = picker.getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+			helper.assertTrue(result.consumesAction(), what + "：右クリックが使われない: " + result);
+			helper.assertTrue(player.containerMenu instanceof ShulkerPickerMenu, what + "：設定画面が開かない");
+			player.closeContainer();
+			helper.assertValueEqual(PickerData.isRegistered(player.getMainHandItem()), registered, what + "：開いただけで登録状態が変わった");
+		}
+		helper.assertBlockPresent(Blocks.STONE, stone);
+		helper.succeed();
+	}
+
+	/** W6：未登録のピッカーで Shift+右クリックしても、ブロックの面でも空中でも何もしない。 */
+	@GameTest
+	public void shiftUseWithUnregisteredDoesNothing(GameTestHelper helper) {
+		BlockPos ground = new BlockPos(2, 1, 2);
+		helper.setBlock(ground, Blocks.STONE);
+		BlockPos abs = helper.absolutePos(ground);
+		ServerPlayer player = player(helper);
+		player.setShiftKeyDown(true);
+		ItemStack picker = new ItemStack(ModItems.SHULKER_PICKER);
+		player.setItemInHand(InteractionHand.MAIN_HAND, picker);
+
+		InteractionResult onBlock = PickerBlockInteraction.interact(player, helper.getLevel(), InteractionHand.MAIN_HAND,
+				new BlockHitResult(Vec3.atCenterOf(abs).add(0, 0.5, 0), Direction.UP, abs, false));
+		helper.assertValueEqual(onBlock, InteractionResult.PASS, "ブロックの面への Shift+右クリックの結果");
+		InteractionResult inAir = picker.getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		helper.assertValueEqual(inAir, InteractionResult.PASS, "空中への Shift+右クリックの結果");
+
+		helper.assertBlockPresent(Blocks.AIR, ground.above());
+		helper.assertTrue(player.containerMenu == player.inventoryMenu, "画面が開いた");
+		helper.assertTrue(player.getMainHandItem().is(ModItems.SHULKER_PICKER) && !PickerData.isRegistered(player.getMainHandItem()),
+				"手のピッカーが変わった: " + player.getMainHandItem());
+		helper.assertValueEqual(countItemEntities(helper, abs), 0, "落ちたアイテム");
+		helper.succeed();
+	}
+
+	/** W4：置けない面（上がふさがっている）では、解除してインベントリへ戻す（4.4.1、9章）。 */
+	@GameTest
+	public void placeBlockedReturnsToInventory(GameTestHelper helper) {
+		BlockPos ground = new BlockPos(2, 1, 2);
+		helper.setBlock(ground, Blocks.STONE);
+		helper.setBlock(ground.above(), Blocks.STONE);
+		BlockPos abs = helper.absolutePos(ground);
+		ServerPlayer player = player(helper);
+		player.setShiftKeyDown(true);
+		ItemStack picker = registeredPicker(Items.DYED_SHULKER_BOX.blue(), new ItemStack(Items.DIAMOND, 3));
+		player.setItemInHand(InteractionHand.MAIN_HAND, picker);
+		PickerBlockInteraction.interact(player, helper.getLevel(), InteractionHand.MAIN_HAND,
+				new BlockHitResult(Vec3.atCenterOf(abs).add(0, 0.5, 0), Direction.UP, abs, false));
+
+		helper.assertBlockPresent(Blocks.STONE, ground.above());
+		helper.assertTrue(!PickerData.isRegistered(picker), "解除されていない");
+		int slot = findSlot(player, Items.DYED_SHULKER_BOX.blue());
+		helper.assertTrue(slot >= 0, "シュルカーがインベントリに無い");
+		helper.assertValueEqual(countIn(PickerData.getContents(player.getInventory().getItem(slot)), Items.DIAMOND), 3, "戻したシュルカーの中身");
+		helper.assertValueEqual(countItemEntities(helper, abs), 0, "落ちたアイテム");
+		helper.succeed();
+	}
+
+	/** W4：置けず、インベントリも満杯なら、足元にドロップする。消えない（4.4.1、9章）。 */
+	@GameTest
+	public void placeBlockedDropsWhenInventoryFull(GameTestHelper helper) {
+		BlockPos ground = new BlockPos(2, 1, 2);
+		helper.setBlock(ground, Blocks.STONE);
+		helper.setBlock(ground.above(), Blocks.STONE);
+		BlockPos abs = helper.absolutePos(ground);
+		ServerPlayer player = player(helper);
+		player.setGameMode(GameType.SURVIVAL);
+		player.setShiftKeyDown(true);
+		fillInventory(helper, player);
+		ItemStack picker = registeredPicker(Items.DYED_SHULKER_BOX.blue(), new ItemStack(Items.DIAMOND, 3));
+		player.setItemInHand(InteractionHand.MAIN_HAND, picker);
+		PickerBlockInteraction.interact(player, helper.getLevel(), InteractionHand.MAIN_HAND,
+				new BlockHitResult(Vec3.atCenterOf(abs).add(0, 0.5, 0), Direction.UP, abs, false));
+
+		helper.assertTrue(!PickerData.isRegistered(picker), "解除されていない");
+		assertDroppedShulker(helper, player, Items.DYED_SHULKER_BOX.blue(), Items.DIAMOND, 3, "W4");
+		helper.succeed();
+	}
+
+	/** W5：インベントリが満杯なら、足元にドロップする。消えない（4.4.2、9章）。 */
+	@GameTest
+	public void returnToInventoryDropsWhenFull(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		player.setGameMode(GameType.SURVIVAL);
+		player.setShiftKeyDown(true);
+		fillInventory(helper, player);
+		ItemStack picker = registeredPicker(Items.DYED_SHULKER_BOX.green(), new ItemStack(Items.EMERALD, 5));
+		player.setItemInHand(InteractionHand.MAIN_HAND, picker);
+		picker.getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+
+		helper.assertTrue(!PickerData.isRegistered(picker), "解除されていない");
+		assertDroppedShulker(helper, player, Items.DYED_SHULKER_BOX.green(), Items.EMERALD, 5, "W5");
+		helper.succeed();
+	}
+
+	/** クリエイティブでも、インベントリが満杯のときに返したシュルカーが消えない（W4・W5。9章）。 */
+	@GameTest
+	public void creativeFullInventoryKeepsShulker(GameTestHelper helper) {
+		BlockPos ground = new BlockPos(2, 1, 2);
+		helper.setBlock(ground, Blocks.STONE);
+		helper.setBlock(ground.above(), Blocks.STONE);
+		BlockPos abs = helper.absolutePos(ground);
+
+		ServerPlayer w5 = player(helper);
+		w5.setGameMode(GameType.CREATIVE);
+		w5.setShiftKeyDown(true);
+		fillInventory(helper, w5);
+		ItemStack picker5 = registeredPicker(Items.DYED_SHULKER_BOX.yellow(), new ItemStack(Items.EMERALD, 5));
+		w5.setItemInHand(InteractionHand.MAIN_HAND, picker5);
+		picker5.getItem().use(helper.getLevel(), w5, InteractionHand.MAIN_HAND);
+		assertDroppedShulker(helper, w5, Items.DYED_SHULKER_BOX.yellow(), Items.EMERALD, 5, "クリエイティブの W5");
+
+		ServerPlayer w4 = player(helper);
+		w4.setGameMode(GameType.CREATIVE);
+		w4.setShiftKeyDown(true);
+		fillInventory(helper, w4);
+		ItemStack picker4 = registeredPicker(Items.DYED_SHULKER_BOX.orange(), new ItemStack(Items.DIAMOND, 3));
+		w4.setItemInHand(InteractionHand.MAIN_HAND, picker4);
+		PickerBlockInteraction.interact(w4, helper.getLevel(), InteractionHand.MAIN_HAND,
+				new BlockHitResult(Vec3.atCenterOf(abs).add(0, 0.5, 0), Direction.UP, abs, false));
+		assertDroppedShulker(helper, w4, Items.DYED_SHULKER_BOX.orange(), Items.DIAMOND, 3, "クリエイティブの W4");
+		helper.succeed();
+	}
+
+	// ---- 統計（設計書 4.5） ----
+
+	/** 自動収納で拾った数は、バニラと同じく「拾った数」の統計に入り、アイテムは消える。入りきらない分はバニラが拾い、合計が数えられる。 */
+	@GameTest
+	public void collectingAwardsPickupStat(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		player.getInventory().setItem(0, registeredPicker(Items.SHULKER_BOX));
+		Stat<Item> cobble = Stats.ITEM_PICKED_UP.get(Items.COBBLESTONE);
+		int before = player.getStats().getValue(cobble);
+		ItemEntity entity = touch(helper, player, new ItemStack(Items.COBBLESTONE, 10));
+		helper.assertValueEqual(player.getStats().getValue(cobble) - before, 10, "丸石の拾った数");
+		helper.assertTrue(entity.isRemoved(), "全部しまったのにアイテムが残っている");
+
+		// 6個しか入らないピッカー：6個はピッカーへ、4個はインベントリへ。統計は合わせて 10
+		ServerPlayer other = player(helper);
+		ItemStack[] almost = fullExcept(26);
+		almost[26] = new ItemStack(Items.STONE, 58);
+		other.getInventory().setItem(0, registeredPicker(Items.SHULKER_BOX, almost));
+		Stat<Item> stone = Stats.ITEM_PICKED_UP.get(Items.STONE);
+		int stoneBefore = other.getStats().getValue(stone);
+		ItemEntity rest = touch(helper, other, new ItemStack(Items.STONE, 10));
+		helper.assertValueEqual(countIn(PickerData.getContents(PickerData.getStored(other.getInventory().getItem(0))), Items.STONE), 27 * 64,
+				"ピッカーの石");
+		helper.assertValueEqual(countInInventory(other, Items.STONE), 4, "インベントリの石");
+		helper.assertValueEqual(other.getStats().getValue(stone) - stoneBefore, 10, "石の拾った数");
+		helper.assertTrue(rest.isRemoved(), "拾い終わったのにアイテムが残っている");
+		helper.succeed();
+	}
+
+	// ---- レシピと実績（設計書 4.1） ----
+
+	/** ISI / RHR / ISI でピッカーが1個できる。ホッパーが無ければできない。 */
+	@GameTest
+	public void recipeCraftsPicker(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ItemStack i = new ItemStack(Items.IRON_INGOT);
+		ItemStack s = new ItemStack(Items.SHULKER_SHELL);
+		ItemStack r = new ItemStack(Items.REDSTONE_BLOCK);
+		ItemStack h = new ItemStack(Items.HOPPER);
+		CraftingInput input = CraftingInput.of(3, 3, List.of(i, s, i, r, h, r, i, s, i));
+		Optional<RecipeHolder<CraftingRecipe>> found = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level);
+		helper.assertTrue(found.isPresent(), "ISI / RHR / ISI のレシピが見つからない");
+		helper.assertValueEqual(found.get().id(), PICKER_RECIPE, "レシピの ID");
+		ItemStack result = found.get().value().assemble(input);
+		helper.assertTrue(result.is(ModItems.SHULKER_PICKER) && result.getCount() == 1, "できたもの: " + result);
+		helper.assertTrue(!PickerData.isRegistered(result), "できたピッカーが登録済み");
+
+		CraftingInput noHopper = CraftingInput.of(3, 3, List.of(i, s, i, r, ItemStack.EMPTY, r, i, s, i));
+		Optional<RecipeHolder<CraftingRecipe>> none = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, noHopper, level);
+		helper.assertTrue(none.map(holder -> !holder.id().equals(PICKER_RECIPE)).orElse(true), "ホッパーなしでピッカーができる");
+		helper.succeed();
+	}
+
+	/** シュルカーボックスを手に入れると、レシピ本にピッカーのレシピが出る（実績 recipes/tools/shulker_picker）。 */
+	@GameTest
+	public void recipeUnlockedByShulkerBox(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		helper.assertTrue(!player.getRecipeBook().contains(PICKER_RECIPE), "シュルカーを持つ前から解放されている");
+		player.getInventory().setItem(5, new ItemStack(Items.DYED_SHULKER_BOX.purple()));
+		player.inventoryMenu.broadcastChanges();
+		helper.succeedWhen(() -> helper.assertTrue(player.getRecipeBook().contains(PICKER_RECIPE), "シュルカーを持ってもレシピが解放されない"));
+	}
+
+	private static final ResourceKey<Recipe<?>> PICKER_RECIPE = ResourceKey.create(Registries.RECIPE, AkShulkerPicker.id("shulker_picker"));
+
+	/**
+	 * メインのインベントリ36スロットを石で埋める（手に持つスロット 0 はあとで上書きする）。
+	 * あわせてプレイヤーをテストの場所に立たせる。仮のプレイヤーは (0, 0, 0) にいて、そこは読み込まれていないので、ドロップが見えない。
+	 */
+	private static void fillInventory(GameTestHelper helper, ServerPlayer player) {
+		player.setPos(helper.absoluteVec(new Vec3(1.5, 2, 1.5)));
+		for (int i = 0; i < 36; i++) {
+			player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+		}
+	}
+
+	/** プレイヤーの近くに、中身を持ったままのシュルカーがドロップしていること。 */
+	private static void assertDroppedShulker(GameTestHelper helper, ServerPlayer player, Item shulker, Item content, int count, String what) {
+		List<ItemEntity> drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(4),
+				entity -> entity.getItem().is(shulker));
+		helper.assertValueEqual(drops.size(), 1, what + "：ドロップしたシュルカーの数（消えた？）");
+		helper.assertValueEqual(countIn(PickerData.getContents(drops.get(0).getItem()), content), count, what + "：ドロップしたシュルカーの中身");
 	}
 
 	// ---- 補助 ----
