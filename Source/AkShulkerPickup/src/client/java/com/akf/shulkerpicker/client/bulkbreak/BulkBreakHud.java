@@ -16,16 +16,18 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 
 /**
- * 一括破壊の HUD（設計書 4.11.1、決定 #63）。オンのあいだはいつも、ホットバーの左（オフハンドの枠よりさらに左）に出す。
+ * 一括破壊の HUD（設計書 4.11.1、決定 #63、#65）。オンのあいだはいつも、ホットバーの上の真ん中（アクションバーの1行上）に出す。
  * 対象の道具を持っていれば今の壊し方を、持っていなければ「一括破壊：オン」を出す。
  * 今は一括で壊さない状態（道具を持っていない、スニーク中の動きに合わない、サーバー設定で無効）なら灰色にする。
  */
 public final class BulkBreakHud {
 	private static final int ACTIVE_COLOR = 0xFFFFFFFF;
 	private static final int INACTIVE_COLOR = 0xFF909090;
-	/** ホットバーの半分の幅（182 / 2）と、オフハンドの枠の幅。 */
-	private static final int HOTBAR_HALF = 91;
-	private static final int OFFHAND_WIDTH = 29;
+	/**
+	 * 画面の下から文字の上端までの高さ。バニラのアクションバーは下から 72（文字の上端）なので、その1行上に出し、
+	 * アクションバー、アイテム名（下から 59）、体力・防具などのゲージと重ならないようにする。
+	 */
+	private static final int OFFSET_FROM_BOTTOM = 84;
 
 	private BulkBreakHud() {
 	}
@@ -63,8 +65,8 @@ public final class BulkBreakHud {
 			return;
 		}
 		Font font = minecraft.font;
-		int x = Math.max(2, graphics.guiWidth() / 2 - HOTBAR_HALF - OFFHAND_WIDTH - 4 - font.width(text));
-		int y = graphics.guiHeight() - 15;
+		int x = (graphics.guiWidth() - font.width(text)) / 2;
+		int y = graphics.guiHeight() - OFFSET_FROM_BOTTOM;
 		graphics.text(font, text, x, y, active(minecraft.player) ? ACTIVE_COLOR : INACTIVE_COLOR, true);
 	}
 }
