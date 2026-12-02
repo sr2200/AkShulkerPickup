@@ -7,3 +7,6 @@
 # These are Windows script files and should use crlf
 *.bat           text eol=crlf
 
+
+# Source/AkShulkerPickup の Gradle ラッパーも LF にする
+/Source/AkShulkerPickup/gradlew text eol=lf

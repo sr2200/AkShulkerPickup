@@ -6,7 +6,7 @@ plugins {
 // バージョン番号（設計書 7.6）
 // ./gradlew build           → パッチを上げる（0.0.1 → 0.0.2）
 // ./gradlew build -Prelease → マイナーを上げてパッチを 0 に戻す（0.0.2 → 0.1.0）
-// build 以外のタスクでは、version.properties の番号をそのまま使う。
+// build 以外のタスクと、-Pci を付けたとき（GitHub Actions）は、version.properties の番号をそのまま使う。
 def versionFile = layout.projectDirectory.file('version.properties')
 def storedVersion = providers.fileContents(versionFile).asText.get()
 		.readLines()
@@ -17,7 +17,8 @@ if (!(storedVersion ==~ /\d+\.\d+\.\d+/)) {
 	throw new GradleException("version.properties の version が不正です: ${storedVersion}")
 }
 def (int major, int minor, int patch) = storedVersion.tokenize('.').collect { it as int }
-def isBuild = gradle.startParameter.taskNames.any { it == 'build' || it.endsWith(':build') }
+def isBuild = gradle.startParameter.taskNames.any { it == 'build' || it.endsWith(':build') } &&
+		!providers.gradleProperty('ci').isPresent()
 def isRelease = providers.gradleProperty('release').isPresent()
 if (isBuild) {
 	if (isRelease) {
