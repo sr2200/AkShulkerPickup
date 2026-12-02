@@ -5,7 +5,6 @@ import com.akf.shulkerpicker.config.ModConfig;
 import com.akf.shulkerpicker.client.screen.ItemListPanel;
 import com.akf.shulkerpicker.client.screen.ItemListScreen;
 import com.akf.shulkerpicker.client.screen.PickerContentsScreen;
-import com.akf.shulkerpicker.client.screen.SearchText;
 import com.akf.shulkerpicker.client.screen.ShulkerPickerScreen;
 import com.akf.shulkerpicker.logic.PickerData;
 import com.akf.shulkerpicker.menu.PickerContentsMenu;
@@ -15,7 +14,6 @@ import com.akf.shulkerpicker.menu.ShulkerPickerMenu;
 import com.akf.shulkerpicker.registry.ModItems;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -70,7 +68,6 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 				runScenarios(context, singleplayer, lang);
 			}
 			closeScreen(context, singleplayer);
-			checkSearchText();
 		} finally {
 			ModConfig.setItemListBeside(originalBeside);
 			ModConfig.save();
@@ -400,24 +397,6 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 		if (!shown) {
 			problems.add(where + ": 検索しても " + expected + " が出ない");
 		}
-	}
-
-	/** 検索の文字のそろえ方（ひらがなとカタカナ、全角と半角、大文字と小文字）。 */
-	private void checkSearchText() {
-		Map<String, String> cases = Map.of(
-				"だいやもんど", "ダイヤモンド",
-				"ﾀﾞｲﾔﾓﾝﾄﾞ", "ダイヤモンド",
-				"ゔぁ", "ヴァ",
-				"ＤＩＡＭＯＮＤ", "diamond",
-				"Stone", "stone",
-				// 名前の側も同じようにそろえるので、ひらがなの「の」もカタカナになる（漢字はそのまま）
-				"ダイヤモンドの剣", "ダイヤモンドノ剣");
-		cases.forEach((input, expected) -> {
-			String actual = SearchText.normalize(input);
-			if (!actual.equals(expected)) {
-				problems.add("SearchText.normalize(\"" + input + "\") が \"" + expected + "\" ではない（\"" + actual + "\"）");
-			}
-		});
 	}
 
 	private void checkSample(ClientGameTestContext context, String where, int index, Item expected) {

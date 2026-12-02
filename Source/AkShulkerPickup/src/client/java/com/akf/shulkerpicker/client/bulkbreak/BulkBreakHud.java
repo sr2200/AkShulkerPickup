@@ -23,11 +23,6 @@ import net.minecraft.network.chat.Component;
 public final class BulkBreakHud {
 	private static final int ACTIVE_COLOR = 0xFFFFFFFF;
 	private static final int INACTIVE_COLOR = 0xFF909090;
-	/**
-	 * 画面の下から文字の上端までの高さ。バニラのアクションバーは下から 72（文字の上端）なので、その1行上に出し、
-	 * アクションバー、アイテム名（下から 59）、体力・防具などのゲージと重ならないようにする。
-	 */
-	private static final int OFFSET_FROM_BOTTOM = 84;
 
 	private BulkBreakHud() {
 	}
@@ -65,8 +60,9 @@ public final class BulkBreakHud {
 			return;
 		}
 		Font font = minecraft.font;
-		int x = (graphics.guiWidth() - font.width(text)) / 2;
-		int y = graphics.guiHeight() - OFFSET_FROM_BOTTOM;
+		// 位置は BulkBreakHudLayout で決める（単体テストで確かめる）
+		int x = BulkBreakHudLayout.x(graphics.guiWidth(), font.width(text));
+		int y = BulkBreakHudLayout.y(graphics.guiHeight());
 		graphics.text(font, text, x, y, active(minecraft.player) ? ACTIVE_COLOR : INACTIVE_COLOR, true);
 	}
 }

@@ -50,4 +50,25 @@ class BulkBreakRulesTest {
 		assertTrue(ToolKind.HOE.harvests());
 		assertFalse(ToolKind.AXE.harvests());
 	}
+
+	@Test
+	void maxBlocksIsClamped() {
+		assertEquals(BulkBreakRules.MIN_MAX_BLOCKS, BulkBreakRules.clampMaxBlocks(0));
+		assertEquals(BulkBreakRules.MIN_MAX_BLOCKS, BulkBreakRules.clampMaxBlocks(-5));
+		assertEquals(64, BulkBreakRules.clampMaxBlocks(64));
+		assertEquals(BulkBreakRules.MAX_MAX_BLOCKS, BulkBreakRules.clampMaxBlocks(Integer.MAX_VALUE));
+		// 9×9 のマス目と最大の奥行きを全部壊せる数が上限
+		assertEquals(BulkShape.SIZE * BulkShape.SIZE * BulkShape.MAX_DEPTH, BulkBreakRules.MAX_MAX_BLOCKS);
+	}
+
+	@Test
+	void hardnessMarginIsClamped() {
+		assertEquals(BulkBreakRules.MIN_HARDNESS_MARGIN, BulkBreakRules.clampHardnessMargin(-1.0));
+		assertEquals(1.5, BulkBreakRules.clampHardnessMargin(1.5));
+		assertEquals(BulkBreakRules.MAX_HARDNESS_MARGIN, BulkBreakRules.clampHardnessMargin(1000.0));
+		assertEquals(BulkBreakRules.MAX_HARDNESS_MARGIN, BulkBreakRules.clampHardnessMargin(Double.POSITIVE_INFINITY));
+		assertEquals(BulkBreakRules.MIN_HARDNESS_MARGIN, BulkBreakRules.clampHardnessMargin(Double.NEGATIVE_INFINITY));
+		// NaN は比べるとすべて false になり、硬さの上限が効かなくなるので 0 にする
+		assertEquals(BulkBreakRules.MIN_HARDNESS_MARGIN, BulkBreakRules.clampHardnessMargin(Double.NaN));
+	}
 }

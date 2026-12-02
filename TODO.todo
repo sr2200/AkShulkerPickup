@@ -168,6 +168,11 @@ Ak Shulker Picker:
     ✔ 足りなかった自動テストを足す：W3・W6、W4 で置けないとき、W4・W5 でインベントリが満杯のとき（サバイバル・クリエイティブ）、設定画面と中身画面の行き来、レシピと実績、拾った数の統計、ツールチップ（TooltipClientGameTest）、切断で一括破壊の状態が消えること。runGameTest 41件、クライアント GameTest 3通りとも通った @done(26-11-30 19:50)
     ✔ 直す：クリエイティブでインベントリが満杯のとき、W4・W5 で返したシュルカーが中身ごと消えていた（Inventory#add → placeItemBackInInventory） @done(26-11-30 19:50)
 
+  テストの追加（2026-12-02）:
+    ✔ HUD の位置を BulkBreakHudLayout に分けて単体テストにする（アクションバー・アイテム名・ホットバーと重ならない、真ん中、画面より広い文字が左にはみ出さない）。はみ出していたのを直す @done(26-12-02 20:30)
+    ✔ 単体テスト：SneakModeTest、BulkBreakTagFilesTest（タグのファイルの項目が実在する）、PayloadCodecTest、BulkBreakRulesTest に上限の丸め（NaN を含む）、SearchTextTest（クライアント GameTest から移す。test に client の出力を足す） @done(26-12-02 20:30)
+    ✔ サーバー GameTest BulkBreakRulesGameTests：道具の種類、起点の条件、硬さの差の境界、つながりの組、組のタグが重ならないこと。単体90件・サーバー46件・クライアント3通りとも通った @done(26-12-02 20:30)
+
   追加機能（2026-11-29。設計書 決定 #63）:
     ✔ 一括破壊がオンのあいだはいつも HUD を出す（道具を持っていないときは「一括：オン」を灰色で。場所は今と同じホットバーの左）。翻訳キー hud.bulk_break_on、クライアント GameTest（checkHudWithoutTool） @done(26-11-29 18:20)
 
