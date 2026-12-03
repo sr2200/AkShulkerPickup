@@ -24,7 +24,7 @@ Ak Shulker Picker（Mod ID: `ak_shulker_picker`）の開発ガイド。仕様の
 
 ```text
 ./gradlew build          # ビルドとテスト（成功するとパッチ番号が上がる：0.0.1 → 0.0.2）
-./gradlew build -Prelease  # リリースビルド（マイナーを上げてパッチを 0 に：0.0.2 → 0.1.0）
+./gradlew build -Prelease releaseZip  # リリースビルド（マイナーを上げてパッチを 0 に：0.0.2 → 0.1.0）と配布用の zip（build/distributions/AkShulkerPicker-<版>.zip：jar・LICENSE・src/dist/README.txt。releaseZip だけなら版は上がらない。遊ぶ人向けの説明を変えたら README.txt も直す）
 ./gradlew runClient      # クライアントを起動
 ./gradlew runServer      # 専用サーバーを起動
 ./gradlew runClientGameTest  # クライアント GameTest（画面の文字の確認。スクリーンショットは build/run/clientGameTest/screenshots）

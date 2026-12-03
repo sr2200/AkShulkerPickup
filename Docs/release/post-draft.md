@@ -12,7 +12,7 @@
 >   - `harvest.png`：麦畑でクワの一括収穫（5×5）の枠
 > - サムネイル：`Docs/release/thumbnail.png`（1280×720、版の番号入り）。リリースビルドの後に `Source/AkShulkerPickup` で `pwsh tools/thumbnail/genthumb.ps1` を実行して作り直す
 > - 撮った絵は平らな世界に作った場面です。見栄えのよい写真を手で撮った時は差し替えてください（手で撮ったものは `Docs/release/Screenshot/` に置く）
-> - 版：`./gradlew build -Prelease` で作った版（今は 0.0.26。リリースビルドで 0.1.0 になる。下の本文は 0.1.0 で書いてある）。jar は `Source/AkShulkerPickup/build/libs/ak_shulker_picker-0.1.0.jar`（`-sources` の付かない方）。【日付】は公開する日
+> - 版：`./gradlew build -Prelease` で作った版（今は 0.0.26。リリースビルドで 0.1.0 になる。下の本文は 0.1.0 で書いてある）。配る zip は `Source/AkShulkerPickup/build/distributions/AkShulkerPicker-0.1.0.zip`（jar・LICENSE・README.txt。`./gradlew build -Prelease releaseZip` で作る）。【日付】は公開する日
 > - `bulk_break.png`（HUD をホットバーの上に移した）と `settings.png`（ボタンの3行目）は、公開前に `shots.bat` で撮り直す（TODO.todo）
 > - 【ソースコードのURL】：GitHub のリポジトリを公開するならその URL。非公開のままなら、その行を消して「ソースコードはご連絡ください」などにする
 > - 機能を足した時は「できること」を、版を上げた時は「更新履歴」の先頭を直す
@@ -21,7 +21,7 @@
 
 **カテゴリ**：Java版 ＞ MOD
 
-**配布ファイル**：`ak_shulker_picker-0.1.0.jar`
+**配布ファイル**：`AkShulkerPicker-0.1.0.zip`（`Source/AkShulkerPickup/build/distributions` にできるもの）
 
 ---
 
@@ -89,7 +89,7 @@
 
 1. Fabric Loader をインストールし、Minecraft 26.3 の Fabric の起動構成を作ります
 2. Fabric API を `mods` フォルダに入れます
-3. ダウンロードした `ak_shulker_picker-0.1.0.jar` を `mods` フォルダに入れます（古いバージョンの jar があれば先に消してください）
+3. ダウンロードした zip を展開し、中の `ak_shulker_picker-0.1.0.jar` を `mods` フォルダに入れます（古いバージョンの jar があれば先に消してください）
 4. （任意）Mod Menu と YACL を `mods` フォルダに入れます
 5. Fabric の起動構成で Minecraft を起動します
 

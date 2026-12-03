@@ -173,6 +173,27 @@ jar {
 	}
 }
 
+// 配布用の zip（クラフターズコロニーなど。AK Trade Expansion の releaseZip と同じ作り）：Mod の jar、導入の説明
+// （src/dist/README.txt の @VERSION@ を版に置き換える）、LICENSE を build/distributions/AkShulkerPicker-<版>.zip にまとめる。
+// build には入らない。リリースビルドと一緒に ./gradlew build -Prelease releaseZip で作る（releaseZip だけなら版は上がらない）。
+tasks.register("releaseZip", Zip) {
+	group = "distribution"
+	description = "Packs the mod jar, install guide and license for distribution."
+	def version = project.version
+	inputs.property "version", version
+	archiveFileName = "AkShulkerPicker-${version}.zip"
+	destinationDirectory = layout.buildDirectory.dir("distributions")
+	from(tasks.named("jar"))
+	from(rootProject.file("../../LICENSE"))
+	from("src/dist") {
+		filteringCharset = "UTF-8"
+		// 文字の置き換えだけにする（Groovy のテンプレートは Windows のパスの \ をエスケープとして扱うため）
+		filesMatching("README.txt") {
+			filter { String line -> line.replace("@VERSION@", version.toString()) }
+		}
+	}
+}
+
 // configure the maven publication
 publishing {
 	publications {
