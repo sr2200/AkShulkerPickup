@@ -107,4 +107,56 @@ class PickerFilterTest {
 		// 置き換え先のスロット自身は重複に数えない
 		assertFalse(PickerFilter.isDuplicate(f, other, 0, false));
 	}
+
+	// ---- 中身に合わせる（設計書 4.5.1、決定 #69） ----
+
+	@Test
+	void matchContentsWithEmptyFilterCollectsOnlyWhatIsInside() {
+		List<ItemStack> empty = filter();
+		List<ItemStack> contents = filter(new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.DIRT, 3));
+		assertTrue(PickerFilter.matches(empty, new ItemStack(Items.COBBLESTONE), false, false, contents));
+		assertTrue(PickerFilter.matches(empty, new ItemStack(Items.DIRT), false, false, contents));
+		assertFalse(PickerFilter.matches(empty, new ItemStack(Items.DIAMOND), false, false, contents));
+	}
+
+	@Test
+	void matchContentsAddsToFilter() {
+		List<ItemStack> f = filter(new ItemStack(Items.DIAMOND));
+		List<ItemStack> contents = filter(new ItemStack(Items.COBBLESTONE, 64));
+		assertTrue(PickerFilter.matches(f, new ItemStack(Items.DIAMOND), false, false, contents));
+		assertTrue(PickerFilter.matches(f, new ItemStack(Items.COBBLESTONE), false, false, contents));
+		assertFalse(PickerFilter.matches(f, new ItemStack(Items.DIRT), false, false, contents));
+	}
+
+	@Test
+	void matchContentsWithEmptyShulkerWorksAsIfOff() {
+		List<ItemStack> emptyShulker = filter();
+		// フィルターが空ならすべて収納
+		assertTrue(PickerFilter.matches(filter(), new ItemStack(Items.DIAMOND), false, false, emptyShulker));
+		// フィルターがあればフィルターどおり
+		List<ItemStack> f = filter(new ItemStack(Items.DIRT));
+		assertTrue(PickerFilter.matches(f, new ItemStack(Items.DIRT), false, false, emptyShulker));
+		assertFalse(PickerFilter.matches(f, new ItemStack(Items.DIAMOND), false, false, emptyShulker));
+		assertFalse(PickerFilter.matches(f, new ItemStack(Items.DIRT), false, true, emptyShulker));
+	}
+
+	@Test
+	void matchContentsWithExcludeCollectsInsideExceptFilter() {
+		List<ItemStack> f = filter(new ItemStack(Items.DIRT));
+		List<ItemStack> contents = filter(new ItemStack(Items.COBBLESTONE, 10), new ItemStack(Items.DIRT, 10));
+		assertTrue(PickerFilter.matches(f, new ItemStack(Items.COBBLESTONE), false, true, contents));
+		assertFalse(PickerFilter.matches(f, new ItemStack(Items.DIRT), false, true, contents));
+		assertFalse(PickerFilter.matches(f, new ItemStack(Items.DIAMOND), false, true, contents));
+		// 除外モードでフィルターが空なら、中身にあるものだけ
+		assertTrue(PickerFilter.matches(filter(), new ItemStack(Items.DIRT), false, true, contents));
+		assertFalse(PickerFilter.matches(filter(), new ItemStack(Items.DIAMOND), false, true, contents));
+	}
+
+	@Test
+	void matchContentsFollowsMatchSetting() {
+		List<ItemStack> contents = filter(named(new ItemStack(Items.DIAMOND_SWORD), "A"));
+		ItemStack other = named(new ItemStack(Items.DIAMOND_SWORD), "B");
+		assertTrue(PickerFilter.matches(filter(), other, false, false, contents));
+		assertFalse(PickerFilter.matches(filter(), other, true, false, contents));
+	}
 }

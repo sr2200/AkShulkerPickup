@@ -27,18 +27,19 @@ public class ShulkerPickerMenu extends PickerMenuBase {
 	public static final int BUTTON_CONTENTS = 1;
 	public static final int BUTTON_SWAP = 2;
 	public static final int BUTTON_EXCLUDE = 3;
+	public static final int BUTTON_MATCH_CONTENTS = 4;
 
 	// 画面の配置（設計書 4.6。背景テクスチャ shulker_picker.png と tools/gen_gui_textures.py に合わせる）
 	public static final int IMAGE_WIDTH = 194;
-	public static final int IMAGE_HEIGHT = 228;
+	public static final int IMAGE_HEIGHT = 240;
 	/** スロットの列とラベルの左端。9 列のスロット（162）を中央に置く。 */
 	public static final int MARGIN_X = (IMAGE_WIDTH - 9 * 18) / 2;
 	public static final int REGISTER_X = MARGIN_X + 5;
 	public static final int REGISTER_Y = 24;
 	public static final int FILTER_X = MARGIN_X;
-	public static final int FILTER_Y = 112;
+	public static final int FILTER_Y = 124;
 	public static final int INVENTORY_X = MARGIN_X;
-	public static final int INVENTORY_Y = 146;
+	public static final int INVENTORY_Y = 158;
 
 	private final ListeningContainer registerContainer = new ListeningContainer(1);
 	private final ListeningContainer filterContainer = new ListeningContainer(PickerData.FILTER_SIZE);
@@ -98,7 +99,7 @@ public class ShulkerPickerMenu extends PickerMenuBase {
 				// 何も持っていないときはクライアントがアイテム一覧を開くので、サーバーでは何もしない（設計書 4.6.5）
 				case PICKUP -> {
 					if (!getCarried().isEmpty()) {
-						setSample(index, getCarried());
+						setSample(index, PickerFilter.itemSample(getCarried()));
 					}
 				}
 				case QUICK_MOVE -> setSample(index, ItemStack.EMPTY);
@@ -113,19 +114,22 @@ public class ShulkerPickerMenu extends PickerMenuBase {
 		super.clicked(slotId, button, input, player);
 	}
 
-	/** 見本を置く。置けないアイテムや重複は無視する。空を渡すとスロットを空にする（設計書 4.6.2）。 */
-	private void setSample(int index, ItemStack carried) {
-		if (carried.isEmpty()) {
+	/**
+	 * 見本を置く。置けないアイテムや重複は無視する。空を渡すとスロットを空にする（設計書 4.6.2）。
+	 * sample はアイテムの見本（PickerFilter#itemSample）かタグの見本（PickerFilter#tagSample）。
+	 */
+	private void setSample(int index, ItemStack sample) {
+		if (sample.isEmpty()) {
 			filterContainer.setItem(index, ItemStack.EMPTY);
 			return;
 		}
-		if (PickerFilter.canBeSample(carried)
-				&& !PickerFilter.isDuplicate(filterItems(), carried, index, ModConfig.matchComponents())) {
-			filterContainer.setItem(index, carried.copyWithCount(1));
+		if (PickerFilter.canBeSample(sample)
+				&& !PickerFilter.isDuplicate(filterItems(), sample, index, ModConfig.matchComponents())) {
+			filterContainer.setItem(index, sample.copyWithCount(1));
 		}
 	}
 
-	/** アイテム一覧で選んだ見本を置く（設計書 4.6.5）。index は見本スロットの番号（0〜8）。 */
+	/** アイテム一覧で選んだ見本を置く（設計書 4.6.5）。index は見本スロットの番号（0〜8）。sample はタグの見本でもよい。 */
 	public void setSampleFromList(int index, ItemStack sample) {
 		if (index >= 0 && index < PickerData.FILTER_SIZE && !sample.isEmpty()) {
 			setSample(index, sample);
@@ -192,7 +196,7 @@ public class ShulkerPickerMenu extends PickerMenuBase {
 				&& !PickerFilter.isDuplicate(filterItems(), stack, -1, ModConfig.matchComponents())) {
 			for (int i = 0; i < PickerData.FILTER_SIZE; i++) {
 				if (filterContainer.getItem(i).isEmpty()) {
-					filterContainer.setItem(i, stack.copyWithCount(1));
+					filterContainer.setItem(i, PickerFilter.itemSample(stack));
 					break;
 				}
 			}
@@ -218,6 +222,12 @@ public class ShulkerPickerMenu extends PickerMenuBase {
 			case BUTTON_EXCLUDE -> {
 				if (canWriteBack()) {
 					PickerData.setExcludesFilter(picker, !PickerData.excludesFilter(picker));
+				}
+				return true;
+			}
+			case BUTTON_MATCH_CONTENTS -> {
+				if (canWriteBack()) {
+					PickerData.setMatchesContents(picker, !PickerData.matchesContents(picker));
 				}
 				return true;
 			}

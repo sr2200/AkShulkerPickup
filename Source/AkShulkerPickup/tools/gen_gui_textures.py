@@ -24,11 +24,11 @@ IMAGE_WIDTH = 194
 SLOT_LEFT = 16  # スロットの列の左端（アイテムの位置）
 
 # 設定画面（ShulkerPickerMenu）
-SETTINGS_HEIGHT = 228
+SETTINGS_HEIGHT = 240
 REGISTER_X, REGISTER_Y = 21, 24  # 登録スロットのアイテムの位置
 REGISTER_FRAME = 26  # 登録スロットの枠の大きさ
-FILTER_Y = 112
-SETTINGS_INVENTORY_Y = 146
+FILTER_Y = 124
+SETTINGS_INVENTORY_Y = 158
 
 # 中身画面（PickerContentsMenu）
 CONTENTS_HEIGHT = 179

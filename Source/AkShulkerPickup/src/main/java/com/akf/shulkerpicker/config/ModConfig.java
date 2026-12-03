@@ -33,6 +33,9 @@ public final class ModConfig {
 	public static final boolean DEFAULT_MATCH_COMPONENTS = false;
 	public static final boolean DEFAULT_SHOW_TOOLTIP_CONTENTS = true;
 	public static final boolean DEFAULT_ITEM_LIST_BESIDE = false;
+	public static final double DEFAULT_NEAR_FULL_THRESHOLD = 0.9;
+	public static final double MIN_NEAR_FULL_THRESHOLD = 0.0;
+	public static final double MAX_NEAR_FULL_THRESHOLD = 1.0;
 	public static final boolean DEFAULT_BULK_BREAK_ENABLED = true;
 	public static final boolean DEFAULT_BULK_BREAK_REQUIRE_PICKER = true;
 	public static final int DEFAULT_BULK_BREAK_MAX_BLOCKS = 125;
@@ -47,6 +50,8 @@ public final class ModConfig {
 	private static volatile boolean matchComponents = DEFAULT_MATCH_COMPONENTS;
 	private static volatile boolean showTooltipContents = DEFAULT_SHOW_TOOLTIP_CONTENTS;
 	private static volatile boolean itemListBeside = DEFAULT_ITEM_LIST_BESIDE;
+	/** 満杯が近いことを知らせる詰まり具合（設計書 4.5.4）。0 なら知らせない。サーバー側の値。 */
+	private static volatile double nearFullThreshold = DEFAULT_NEAR_FULL_THRESHOLD;
 	// 一括破壊（設計書 4.11、5.4）。サーバー側の値
 	private static volatile boolean bulkBreakEnabled = DEFAULT_BULK_BREAK_ENABLED;
 	private static volatile boolean bulkBreakRequirePicker = DEFAULT_BULK_BREAK_REQUIRE_PICKER;
@@ -85,6 +90,23 @@ public final class ModConfig {
 
 	public static boolean showTooltipContents() {
 		return showTooltipContents;
+	}
+
+	/** 満杯が近いことを知らせる詰まり具合（0〜1。0 なら知らせない。設計書 4.5.4、決定 #68）。 */
+	public static double nearFullThreshold() {
+		return nearFullThreshold;
+	}
+
+	public static void setNearFullThreshold(double value) {
+		nearFullThreshold = clampNearFullThreshold(value);
+	}
+
+	/** 0〜1 に収める。数でない値は既定値にする。 */
+	public static double clampNearFullThreshold(double value) {
+		if (Double.isNaN(value)) {
+			return DEFAULT_NEAR_FULL_THRESHOLD;
+		}
+		return Math.max(MIN_NEAR_FULL_THRESHOLD, Math.min(MAX_NEAR_FULL_THRESHOLD, value));
 	}
 
 	/** アイテム一覧を設定画面の横に出すか。false なら別画面（設計書 4.6.5）。クライアント側で使う。 */
@@ -212,6 +234,7 @@ public final class ModConfig {
 			matchComponents = readBoolean(json, "matchComponents", DEFAULT_MATCH_COMPONENTS);
 			showTooltipContents = readBoolean(json, "showTooltipContents", DEFAULT_SHOW_TOOLTIP_CONTENTS);
 			// 0.0.6 までの swapFullShulker はピッカーごとの設定に移したので読まない（設計書 5.4）
+			nearFullThreshold = clampNearFullThreshold(readNumber(json, "nearFullThreshold", DEFAULT_NEAR_FULL_THRESHOLD));
 			itemListBeside = readBoolean(json, "itemListBeside", DEFAULT_ITEM_LIST_BESIDE);
 			bulkBreakEnabled = readBoolean(json, "bulkBreakEnabled", DEFAULT_BULK_BREAK_ENABLED);
 			bulkBreakRequirePicker = readBoolean(json, "bulkBreakRequirePicker", DEFAULT_BULK_BREAK_REQUIRE_PICKER);
@@ -280,6 +303,7 @@ public final class ModConfig {
 		enabled = DEFAULT_ENABLED;
 		matchComponents = DEFAULT_MATCH_COMPONENTS;
 		showTooltipContents = DEFAULT_SHOW_TOOLTIP_CONTENTS;
+		nearFullThreshold = DEFAULT_NEAR_FULL_THRESHOLD;
 		itemListBeside = DEFAULT_ITEM_LIST_BESIDE;
 		bulkBreakEnabled = DEFAULT_BULK_BREAK_ENABLED;
 		bulkBreakRequirePicker = DEFAULT_BULK_BREAK_REQUIRE_PICKER;
@@ -301,6 +325,7 @@ public final class ModConfig {
 		json.addProperty("enabled", enabled);
 		json.addProperty("matchComponents", matchComponents);
 		json.addProperty("showTooltipContents", showTooltipContents);
+		json.addProperty("nearFullThreshold", nearFullThreshold);
 		json.addProperty("itemListBeside", itemListBeside);
 		json.addProperty("bulkBreakEnabled", bulkBreakEnabled);
 		json.addProperty("bulkBreakRequirePicker", bulkBreakRequirePicker);

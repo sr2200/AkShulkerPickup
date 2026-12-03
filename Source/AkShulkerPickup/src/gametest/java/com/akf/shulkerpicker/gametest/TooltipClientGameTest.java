@@ -3,6 +3,8 @@ package com.akf.shulkerpicker.gametest;
 import com.akf.shulkerpicker.AkShulkerPicker;
 import com.akf.shulkerpicker.config.ModConfig;
 import com.akf.shulkerpicker.logic.PickerData;
+import com.akf.shulkerpicker.logic.PickerFilter;
+import net.minecraft.tags.ItemTags;
 import com.akf.shulkerpicker.network.ServerConfigPayload;
 import com.akf.shulkerpicker.registry.ModItems;
 import java.util.ArrayList;
@@ -76,6 +78,19 @@ public class TooltipClientGameTest implements FabricClientGameTest {
 			problems.addAll(check(context, "一時停止・除外", paused,
 					List.of(tr("paused"), tr("filter_exclude"), sample(Items.COBBLESTONE), sample(Items.DIRT)),
 					List.of(tr("active"), tr("filter"), tr("filter_none"))));
+
+			// 3b. タグの見本はタグの ID で出す。中身に合わせるなら行を足し、フィルターが空でも「すべて収納」は出さない（決定 #69、#70）
+			ItemStack tagged = registered.copy();
+			ItemStack logs = context.computeOnClient(client -> PickerFilter.tagSample(ItemTags.LOGS, client.player.connection.enabledFeatures()));
+			PickerData.setFilter(tagged, List.of(logs));
+			PickerData.setMatchesContents(tagged, true);
+			problems.addAll(check(context, "タグの見本・中身に合わせる", tagged,
+					List.of(tr("filter"), Component.literal("  #minecraft:logs"), tr("match_contents")),
+					List.of(sample(logs.getItem()), tr("filter_none"))));
+			ItemStack contentsOnly = registered.copy();
+			PickerData.setMatchesContents(contentsOnly, true);
+			problems.addAll(check(context, "中身に合わせる・フィルターなし", contentsOnly,
+					List.of(tr("match_contents")), List.of(tr("filter_none"))));
 
 			// 4. showTooltipContents がオフ：登録状態と動作状態は出すが、中身とフィルターは出さない
 			ModConfig.setShowTooltipContents(false);

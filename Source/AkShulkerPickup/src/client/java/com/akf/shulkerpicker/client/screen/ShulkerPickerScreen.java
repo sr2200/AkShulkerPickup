@@ -8,6 +8,7 @@ import static com.akf.shulkerpicker.client.screen.ScreenText.tr;
 import com.akf.shulkerpicker.AkShulkerPicker;
 import com.akf.shulkerpicker.config.ModConfig;
 import com.akf.shulkerpicker.logic.PickerData;
+import com.akf.shulkerpicker.logic.PickerFilter;
 import com.akf.shulkerpicker.menu.FilterSlot;
 import com.akf.shulkerpicker.menu.ShulkerPickerMenu;
 import com.akf.shulkerpicker.network.SetFilterSamplePayload;
@@ -21,12 +22,13 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -47,16 +49,22 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	public static final int STATUS_WIDTH = ShulkerPickerMenu.IMAGE_WIDTH - MARGIN_X - STATUS_X;
 	public static final int STATUS_LINE1_Y = 22;
 	public static final int STATUS_LINE2_Y = 34;
-	/** ボタンの行（登録スロットの下の2行）。 */
-	public static final int BUTTON_Y = 50;
-	public static final int SWAP_BUTTON_Y = 74;
-	public static final int BUTTON_HEIGHT = 20;
+	/** ボタンの行（登録スロットの下の3行）。画面を GUI の高さの最小 240 に収めるため、高さ 18、行の間 2 にする（設計書 4.6.3）。 */
+	public static final int BUTTON_HEIGHT = 18;
+	public static final int BUTTON_ROW_GAP = 2;
+	public static final int BUTTON_Y = 48;
+	public static final int SWAP_BUTTON_Y = BUTTON_Y + BUTTON_HEIGHT + BUTTON_ROW_GAP;
+	public static final int MATCH_CONTENTS_BUTTON_Y = SWAP_BUTTON_Y + BUTTON_HEIGHT + BUTTON_ROW_GAP;
 	public static final int BUTTON_GAP = 4;
 	public static final int CONTENTS_BUTTON_WIDTH = 62;
 	public static final int TOGGLE_BUTTON_WIDTH = LABEL_WIDTH - BUTTON_GAP - CONTENTS_BUTTON_WIDTH;
 	/** 2行目は「入れ替え」と「除外」を半分ずつ（設計書 4.6.3）。 */
 	public static final int SWAP_BUTTON_WIDTH = (LABEL_WIDTH - BUTTON_GAP) / 2;
 	public static final int EXCLUDE_BUTTON_WIDTH = LABEL_WIDTH - BUTTON_GAP - SWAP_BUTTON_WIDTH;
+	/** 3行目は「中身に合わせる」を幅いっぱいに（設計書 4.6.3、決定 #69）。 */
+	public static final int MATCH_CONTENTS_BUTTON_WIDTH = LABEL_WIDTH;
+	/** タグの見本に重ねる「#」の色（設計書 4.6.2）。 */
+	public static final int TAG_MARK_COLOR = 0xFFFFFF55;
 	/** 横に出したアイテム一覧と設定画面のすき間。 */
 	public static final int BESIDE_GAP = 2;
 	public static final int BESIDE_TOTAL_WIDTH = ItemListPanel.WIDTH + BESIDE_GAP + ShulkerPickerMenu.IMAGE_WIDTH;
@@ -67,6 +75,7 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	private Button contentsButton;
 	private Button swapButton;
 	private Button excludeButton;
+	private Button matchContentsButton;
 	/** 横に出しているアイテム一覧。閉じていれば null。 */
 	private @Nullable ItemListPanel besidePanel;
 	/** 一覧で選んだアイテムを入れる見本スロット（0〜8）。 */
@@ -109,6 +118,10 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 		excludeButton = addRenderableWidget(Button.builder(excludeText(), button -> press(ShulkerPickerMenu.BUTTON_EXCLUDE))
 				.tooltip(Tooltip.create(tr("button", "exclude.tooltip")))
 				.bounds(leftPos + MARGIN_X + SWAP_BUTTON_WIDTH + BUTTON_GAP, topPos + SWAP_BUTTON_Y, EXCLUDE_BUTTON_WIDTH, BUTTON_HEIGHT)
+				.build());
+		matchContentsButton = addRenderableWidget(Button.builder(matchContentsText(), button -> press(ShulkerPickerMenu.BUTTON_MATCH_CONTENTS))
+				.tooltip(Tooltip.create(tr("button", "match_contents.tooltip")))
+				.bounds(leftPos + MARGIN_X, topPos + MATCH_CONTENTS_BUTTON_Y, MATCH_CONTENTS_BUTTON_WIDTH, BUTTON_HEIGHT)
 				.build());
 		updateButtons();
 	}
@@ -174,8 +187,7 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 
 	/** 選んだ見本をサーバーへ送る。結果はメニューの同期で見本スロットに出る。 */
 	public void sendSample(int index, ItemStack sample) {
-		ClientPlayNetworking.send(new SetFilterSamplePayload(menu.containerId, index,
-				BuiltInRegistries.ITEM.wrapAsHolder(sample.getItem())));
+		ClientPlayNetworking.send(SetFilterSamplePayload.of(menu.containerId, index, sample));
 	}
 
 	/** index より後ろで（一周して）空いている見本スロット。無ければ index のまま。 */
@@ -301,6 +313,9 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 		if (excludeButton != null) {
 			excludeButton.setMessage(excludeText());
 		}
+		if (matchContentsButton != null) {
+			matchContentsButton.setMessage(matchContentsText());
+		}
 	}
 
 	private Component toggleText() {
@@ -313,6 +328,18 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 
 	private Component excludeText() {
 		return tr("button", "exclude", onOff(PickerData.excludesFilter(menu.currentPicker())));
+	}
+
+	private Component matchContentsText() {
+		return tr("button", "match_contents", onOff(PickerData.matchesContents(menu.currentPicker())));
+	}
+
+	/** フィルターの見出しの翻訳キー（除外モードと中身に合わせるの組み合わせ。設計書 4.6.3）。 */
+	public static String filterHintKey(boolean exclude, boolean matchContents) {
+		if (matchContents) {
+			return exclude ? "filter_contents_exclude_hint" : "filter_contents_hint";
+		}
+		return exclude ? "filter_exclude_hint" : "filter_hint";
 	}
 
 	private static Component onOff(boolean on) {
@@ -340,7 +367,23 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	}
 
 	@Override
+	protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
+		super.extractSlot(graphics, slot, mouseX, mouseY);
+		if (slot instanceof FilterSlot && PickerFilter.tagOf(slot.getItem()) != null) {
+			TagSamples.extractMark(graphics, font, slot.x, slot.y);
+		}
+	}
+
+	@Override
 	protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		if (hoveredSlot instanceof FilterSlot && menu.getCarried().isEmpty()) {
+			TagKey<Item> tag = PickerFilter.tagOf(hoveredSlot.getItem());
+			if (tag != null) {
+				// タグの見本は、代表のアイテムではなくタグを出す（設計書 4.6.2）
+				graphics.setComponentTooltipForNextFrame(font, TagSamples.tooltip(tag), mouseX, mouseY);
+				return;
+			}
+		}
 		super.extractTooltip(graphics, mouseX, mouseY);
 		if (hoveredSlot instanceof FilterSlot && !hoveredSlot.hasItem() && menu.getCarried().isEmpty()) {
 			graphics.setTooltipForNextFrame(font, tr("button", "open_item_list"), mouseX, mouseY);
@@ -363,8 +406,9 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 					STATUS_LINE2_Y, TEXT_COLOR);
 		}
 
+		ItemStack picker = menu.currentPicker();
 		graphics.text(font, fit(font, tr("container",
-				PickerData.excludesFilter(menu.currentPicker()) ? "filter_exclude_hint" : "filter_hint").getString(), LABEL_WIDTH),
+				filterHintKey(PickerData.excludesFilter(picker), PickerData.matchesContents(picker))).getString(), LABEL_WIDTH),
 				MARGIN_X, ShulkerPickerMenu.FILTER_Y - 11, TEXT_COLOR, false);
 	}
 

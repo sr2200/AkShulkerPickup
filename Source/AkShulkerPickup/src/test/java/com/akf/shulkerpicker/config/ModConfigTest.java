@@ -156,4 +156,31 @@ class ModConfigTest {
 		assertFalse(ModConfig.bulkBreakRequirePicker());
 		assertTrue(Files.readString(file, StandardCharsets.UTF_8).contains("\"bulkBreakShovel\""));
 	}
+
+	// ---- 満杯が近いことの知らせ（設計書 4.5.4、5.4） ----
+
+	@Test
+	void nearFullThresholdDefaultsClampsAndRoundTrips() throws IOException {
+		Path file = dir.resolve(ModConfig.FILE_NAME);
+		Files.writeString(file, "{}", StandardCharsets.UTF_8);
+		ModConfig.load(file);
+		assertEquals(0.9, ModConfig.nearFullThreshold());
+
+		Files.writeString(file, "{\"nearFullThreshold\": 1.5}", StandardCharsets.UTF_8);
+		ModConfig.load(file);
+		assertEquals(1.0, ModConfig.nearFullThreshold());
+		Files.writeString(file, "{\"nearFullThreshold\": -1}", StandardCharsets.UTF_8);
+		ModConfig.load(file);
+		assertEquals(0.0, ModConfig.nearFullThreshold());
+		Files.writeString(file, "{\"nearFullThreshold\": \"high\"}", StandardCharsets.UTF_8);
+		ModConfig.load(file);
+		assertEquals(0.9, ModConfig.nearFullThreshold());
+
+		ModConfig.setNearFullThreshold(0.75);
+		ModConfig.save(file);
+		ModConfig.setNearFullThreshold(0.1);
+		ModConfig.load(file);
+		assertEquals(0.75, ModConfig.nearFullThreshold());
+		ModConfig.setNearFullThreshold(ModConfig.DEFAULT_NEAR_FULL_THRESHOLD);
+	}
 }

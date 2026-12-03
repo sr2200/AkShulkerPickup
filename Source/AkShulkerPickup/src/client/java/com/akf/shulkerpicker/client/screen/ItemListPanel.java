@@ -28,12 +28,14 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.jspecify.annotations.Nullable;
 
 /**
  * アイテム一覧（設計書 4.6.5）。検索欄、9 列 × 7 段の一覧、スクロール、表示の切り替えボタンを持つ。
@@ -96,13 +98,19 @@ public final class ItemListPanel {
 		void switchLayout();
 	}
 
-	private record Entry(ItemStack stack, String name, String id) {
+	/** 一覧の1つ。tag があればタグの見本（設計書 4.6.5、決定 #70）。 */
+	private record Entry(ItemStack stack, String name, String id, @Nullable TagKey<Item> tag) {
 	}
+
+	/** 検索がこれで始まるときはタグを出す。 */
+	private static final String TAG_PREFIX = "#";
 
 	private final Minecraft minecraft;
 	private final Font font;
 	private final Host host;
 	private final List<Entry> all;
+	/** タグの見本。はじめて「#」で検索したときに作る。 */
+	private @Nullable List<Entry> tags;
 	private List<Entry> shown;
 	private String query = "";
 	private int scrollRow;
@@ -185,7 +193,7 @@ public final class ItemListPanel {
 			ItemStack stack = new ItemStack(item);
 			if (PickerFilter.canBeSample(stack)) {
 				entries.add(new Entry(stack, SearchText.normalize(stack.getHoverName().getString()),
-						BuiltInRegistries.ITEM.getKey(item).toString()));
+						BuiltInRegistries.ITEM.getKey(item).toString(), null));
 			}
 		}
 		return Collections.unmodifiableList(entries);
@@ -197,8 +205,28 @@ public final class ItemListPanel {
 			return;
 		}
 		query = q;
-		shown = q.isEmpty() ? all : all.stream().filter(e -> e.name().contains(q) || e.id().contains(q)).toList();
+		if (q.startsWith(TAG_PREFIX)) {
+			// 「#」で始まるときはタグを出す。「#」の後ろの文字がタグの ID に含まれるもの（設計書 4.6.5）
+			String tagQuery = q.substring(TAG_PREFIX.length());
+			shown = tagEntries().stream().filter(e -> e.id().contains(tagQuery)).toList();
+		} else {
+			shown = q.isEmpty() ? all : all.stream().filter(e -> e.name().contains(q) || e.id().contains(q)).toList();
+		}
 		scrollRow = 0;
+	}
+
+	private List<Entry> tagEntries() {
+		if (tags == null) {
+			LocalPlayer player = minecraft.player;
+			FeatureFlagSet features = player != null ? player.connection.enabledFeatures() : FeatureFlagSet.of();
+			List<Entry> entries = new ArrayList<>();
+			for (ItemStack sample : TagSamples.allSamples(features)) {
+				TagKey<Item> tag = PickerFilter.tagOf(sample);
+				entries.add(new Entry(sample, "", tag.location().toString(), tag));
+			}
+			tags = Collections.unmodifiableList(entries);
+		}
+		return tags;
 	}
 
 	/** 今いちばん上に出している段（GameTest で使う）。 */
@@ -313,12 +341,16 @@ public final class ItemListPanel {
 				int ix = x + GRID_X + col * 18;
 				int iy = y + GRID_Y + row * 18;
 				graphics.fakeItem(stack, ix, iy);
+				TagKey<Item> tag = shown.get(index).tag();
+				if (tag != null) {
+					TagSamples.extractMark(graphics, font, ix, iy);
+				}
 				if (isDisabled(stack)) {
 					graphics.fill(ix, iy, ix + 16, iy + 16, DISABLED_COLOR);
 				}
 				if (index == hovered) {
 					graphics.fill(ix, iy, ix + 16, iy + 16, HOVER_COLOR);
-					List<Component> lines = new ArrayList<>(Screen.getTooltipFromItem(minecraft, stack));
+					List<Component> lines = new ArrayList<>(tag != null ? TagSamples.tooltip(tag) : Screen.getTooltipFromItem(minecraft, stack));
 					if (isDisabled(stack)) {
 						lines.add(tr("button", "already_in_filter").withStyle(style -> style.withColor(0xFFFF5555)));
 					}

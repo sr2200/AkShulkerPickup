@@ -109,6 +109,19 @@ public final class PickerData {
 		}
 	}
 
+	/** 中身に合わせるか（設計書 4.5.1、決定 #69）。 */
+	public static boolean matchesContents(ItemStack picker) {
+		return picker.has(ModDataComponents.MATCH_CONTENTS);
+	}
+
+	public static void setMatchesContents(ItemStack picker, boolean match) {
+		if (match) {
+			picker.set(ModDataComponents.MATCH_CONTENTS, Unit.INSTANCE);
+		} else {
+			picker.remove(ModDataComponents.MATCH_CONTENTS);
+		}
+	}
+
 	// ---- 一時停止 ----
 
 	public static boolean isPaused(ItemStack picker) {

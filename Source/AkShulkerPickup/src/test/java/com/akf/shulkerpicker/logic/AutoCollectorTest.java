@@ -180,4 +180,26 @@ class AutoCollectorTest {
 		assertEquals(0, order[27]);
 		assertEquals(AutoCollector.OFFHAND_SLOT, order[36]);
 	}
+
+	// ---- 満杯が近いことの知らせ（設計書 4.5.4、決定 #68） ----
+
+	@Test
+	void nearFullOnlyWhenCrossingThreshold() {
+		assertTrue(AutoCollector.crossedNearFull(0.85, 0.92, false, 0.9));
+		assertTrue(AutoCollector.crossedNearFull(0.85, 0.9, false, 0.9));
+		// もう超えていた、まだ届かない
+		assertFalse(AutoCollector.crossedNearFull(0.9, 0.95, false, 0.9));
+		assertFalse(AutoCollector.crossedNearFull(0.5, 0.89, false, 0.9));
+		// 満杯になったときは満杯の知らせに任せる
+		assertFalse(AutoCollector.crossedNearFull(0.85, 1.0, true, 0.9));
+		// 0 なら知らせない
+		assertFalse(AutoCollector.crossedNearFull(0.0, 0.5, false, 0.0));
+	}
+
+	@Test
+	void nearFullPercentIsFloored() {
+		assertEquals(92, AutoCollector.nearFullPercent(25.0 / 27));
+		assertEquals(90, AutoCollector.nearFullPercent(0.9));
+		assertEquals(0, AutoCollector.nearFullPercent(0.001));
+	}
 }

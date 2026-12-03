@@ -14,6 +14,7 @@ import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
 import dev.isxander.yacl3.api.controller.DoubleFieldControllerBuilder;
+import dev.isxander.yacl3.api.controller.DoubleSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
@@ -36,6 +37,15 @@ public final class YaclConfigScreen {
 						.name(tr("category.general"))
 						.option(booleanOption("enabled", ModConfig.DEFAULT_ENABLED, ModConfig::enabled, ModConfig::setEnabled))
 						.option(booleanOption("matchComponents", ModConfig.DEFAULT_MATCH_COMPONENTS, ModConfig::matchComponents, ModConfig::setMatchComponents))
+						.option(Option.<Double>createBuilder()
+								.name(tr("nearFullThreshold"))
+								.description(OptionDescription.of(tr("nearFullThreshold.description")))
+								.binding(ModConfig.DEFAULT_NEAR_FULL_THRESHOLD, ModConfig::nearFullThreshold, ModConfig::setNearFullThreshold)
+								.controller(option -> DoubleSliderControllerBuilder.create(option)
+										.range(ModConfig.MIN_NEAR_FULL_THRESHOLD, ModConfig.MAX_NEAR_FULL_THRESHOLD)
+										.step(0.05)
+										.formatValue(value -> Component.literal(Math.round(value * 100) + "%")))
+								.build())
 						.option(booleanOption("showTooltipContents", ModConfig.DEFAULT_SHOW_TOOLTIP_CONTENTS, ModConfig::showTooltipContents, ModConfig::setShowTooltipContents))
 						.option(booleanOption("itemListBeside", ModConfig.DEFAULT_ITEM_LIST_BESIDE, ModConfig::itemListBeside, ModConfig::setItemListBeside))
 						.build())

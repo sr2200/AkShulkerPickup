@@ -2,6 +2,7 @@ package com.akf.shulkerpicker.client.tooltip;
 
 import com.akf.shulkerpicker.AkShulkerPicker;
 import com.akf.shulkerpicker.client.ClientServerConfig;
+import com.akf.shulkerpicker.client.screen.TagSamples;
 import com.akf.shulkerpicker.config.ModConfig;
 import com.akf.shulkerpicker.logic.PickerData;
 import com.akf.shulkerpicker.logic.PickerFilter;
@@ -11,6 +12,7 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -54,14 +56,23 @@ public final class PickerTooltip {
 		if (showDetails) {
 			List<ItemStack> filter = PickerData.getFilter(stack);
 			if (PickerFilter.isEmpty(filter)) {
-				out.add(tr("filter_none").withStyle(ChatFormatting.GRAY));
+				// 中身に合わせるときは「すべて収納」ではないので、下の行だけを出す
+				if (!PickerData.matchesContents(stack)) {
+					out.add(tr("filter_none").withStyle(ChatFormatting.GRAY));
+				}
 			} else {
 				out.add(tr(PickerData.excludesFilter(stack) ? "filter_exclude" : "filter").withStyle(ChatFormatting.GRAY));
 				for (ItemStack sample : filter) {
 					if (!sample.isEmpty()) {
-						out.add(Component.literal("  ").append(sample.getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
+						// タグの見本はタグの ID で出す（設計書 4.1、4.6.2）
+						TagKey<Item> tag = PickerFilter.tagOf(sample);
+						Component name = tag != null ? Component.literal(TagSamples.id(tag)) : sample.getHoverName();
+						out.add(Component.literal("  ").append(name).withStyle(ChatFormatting.DARK_GRAY));
 					}
 				}
+			}
+			if (PickerData.matchesContents(stack)) {
+				out.add(tr("match_contents").withStyle(ChatFormatting.GRAY));
 			}
 		}
 

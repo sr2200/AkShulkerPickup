@@ -7,6 +7,9 @@ import com.akf.shulkerpicker.client.screen.ItemListScreen;
 import com.akf.shulkerpicker.client.screen.PickerContentsScreen;
 import com.akf.shulkerpicker.client.screen.ShulkerPickerScreen;
 import com.akf.shulkerpicker.logic.PickerData;
+import com.akf.shulkerpicker.logic.PickerFilter;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import com.akf.shulkerpicker.menu.PickerContentsMenu;
 import com.akf.shulkerpicker.menu.PickerMenuData;
 import com.akf.shulkerpicker.menu.PickerMenus;
@@ -101,6 +104,12 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 		context.takeScreenshot(lang + "_2c_settings_exclude");
 		pressExclude(context, singleplayer, lang + "/exclude_off", false);
 
+		// 2d. 「中身に合わせる」ボタンで、ピッカーの match_contents が付いたり外れたりする（設計書 4.5.1、4.6.3）
+		pressMatchContents(context, singleplayer, lang + "/match_contents_on", true);
+		checkButton(context, lang + "/match_contents_on_button", tr("button", "match_contents", tr("button", "on")).getString());
+		context.takeScreenshot(lang + "_2d_settings_match_contents");
+		pressMatchContents(context, singleplayer, lang + "/match_contents_off", false);
+
 		// 3. 一時停止中、フィルターあり
 		ItemStack paused = pickerWith(shulker(Items.DYED_SHULKER_BOX.lightGray(), null, 27));
 		PickerData.setPaused(paused, true);
@@ -179,6 +188,16 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 		checkSample(context, lang + "/item_list_beside_pick", 2, Items.STONE);
 		checkTarget(context, lang + "/item_list_beside_target", 3);
 		context.takeScreenshot(lang + "_10_item_list_beside");
+
+		// 10b. 「#」で始めるとタグが出て、選ぶとタグの見本が入る（設計書 4.6.2、4.6.5、決定 #70）
+		search(context, "#");
+		checkTagsShown(context, lang + "/item_list_tags");
+		search(context, "#minecraft:logs");
+		checkTagsShown(context, lang + "/item_list_tag_logs");
+		pickFirst(context, true);
+		context.waitTicks(3);
+		checkTagSample(context, lang + "/item_list_tag_pick", 3, ItemTags.LOGS);
+		context.takeScreenshot(lang + "_10b_item_list_tag");
 		ModConfig.setItemListBeside(false);
 	}
 
@@ -273,6 +292,8 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 			fits(font, add, where, "インベントリ", Component.translatable("container.inventory"), labelWidth);
 			fits(font, add, where, "フィルターの説明", tr("container", "filter_hint"), labelWidth);
 			fits(font, add, where, "除外フィルターの説明", tr("container", "filter_exclude_hint"), labelWidth);
+			fits(font, add, where, "中身に合わせるフィルターの説明", tr("container", "filter_contents_hint"), labelWidth);
+			fits(font, add, where, "中身に合わせる除外フィルターの説明", tr("container", "filter_contents_exclude_hint"), labelWidth);
 			fits(font, add, where, "未登録", tr("container", "not_registered"), statusWidth);
 			fits(font, add, where, "登録の案内", tr("container", "register_hint"), statusWidth);
 			fits(font, add, where, "使用中スロット数", tr("container", "slots_used", 27, 27), statusWidth);
@@ -288,9 +309,12 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 						ShulkerPickerScreen.SWAP_BUTTON_WIDTH - BUTTON_PADDING);
 				fits(font, add, where, "除外ボタン", tr("button", "exclude", tr("button", state)),
 						ShulkerPickerScreen.EXCLUDE_BUTTON_WIDTH - BUTTON_PADDING);
+				fits(font, add, where, "中身に合わせるボタン", tr("button", "match_contents", tr("button", state)),
+						ShulkerPickerScreen.MATCH_CONTENTS_BUTTON_WIDTH - BUTTON_PADDING);
 			}
 			fits(font, add, where, "入れ替えボタンの説明", tr("button", "swap.tooltip"), Integer.MAX_VALUE);
 			fits(font, add, where, "除外ボタンの説明", tr("button", "exclude.tooltip"), Integer.MAX_VALUE);
+			fits(font, add, where, "中身に合わせるボタンの説明", tr("button", "match_contents.tooltip"), Integer.MAX_VALUE);
 			checkWidgets(client, screen, ShulkerPickerMenu.IMAGE_WIDTH, ShulkerPickerMenu.IMAGE_HEIGHT, add, where);
 			return found;
 		}));
@@ -315,6 +339,49 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 		boolean actual = singleplayer.getServer().computeOnServer(server -> PickerData.excludesFilter(player(server).getInventory().getItem(0)));
 		if (actual != expected) {
 			problems.add(where + ": ボタンを押しても除外が " + (expected ? "ON" : "OFF") + " にならない");
+		}
+	}
+
+	/** 「中身に合わせる」ボタンを押し、サーバー側のピッカーが expected になったことを確かめる。 */
+	private void pressMatchContents(ClientGameTestContext context, TestSingleplayerContext singleplayer, String where, boolean expected) {
+		context.runOnClient(client -> client.gameMode.handleInventoryButtonClick(
+				((ShulkerPickerScreen) client.gui.screen()).getMenu().containerId, ShulkerPickerMenu.BUTTON_MATCH_CONTENTS));
+		context.waitTicks(3);
+		boolean actual = singleplayer.getServer().computeOnServer(server -> PickerData.matchesContents(player(server).getInventory().getItem(0)));
+		if (actual != expected) {
+			problems.add(where + ": ボタンを押しても中身に合わせるが " + (expected ? "ON" : "OFF") + " にならない");
+		}
+	}
+
+	/** 一覧にタグだけが1つ以上出ていること。 */
+	private void checkTagsShown(ClientGameTestContext context, String where) {
+		String problem = context.computeOnClient(client -> {
+			ItemListPanel panel = panel(client.gui.screen());
+			if (panel == null || panel.shownCount() == 0) {
+				return "タグが1つも出ない";
+			}
+			for (int i = 0; i < panel.shownCount(); i++) {
+				if (PickerFilter.tagOf(panel.shownItem(i)) == null) {
+					return "タグでないものが出ている: " + panel.shownItem(i);
+				}
+			}
+			return null;
+		});
+		if (problem != null) {
+			problems.add(where + ": " + problem);
+		}
+	}
+
+	private void checkTagSample(ClientGameTestContext context, String where, int index, TagKey<Item> expected) {
+		String problem = context.computeOnClient(client -> {
+			if (!(client.gui.screen() instanceof ShulkerPickerScreen screen)) {
+				return "設定画面が開いていない";
+			}
+			ItemStack sample = screen.getMenu().samples().get(index);
+			return expected.equals(PickerFilter.tagOf(sample)) ? null : "見本スロット " + index + " が " + expected + " ではない（" + sample + "）";
+		});
+		if (problem != null) {
+			problems.add(where + ": " + problem);
 		}
 	}
 

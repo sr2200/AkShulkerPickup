@@ -73,12 +73,66 @@ public final class AutoCollector {
 	public static int collect(Player player, ItemStack stack, boolean matchComponents) {
 		Inventory inventory = player.getInventory();
 		List<Integer> pickerSlots = eligibleSlots(player, stack, matchComponents);
-		int total = fill(player, inventory, pickerSlots, stack, stack.getCount());
-		// この拾う処理で入ったぶんで埋まったときだけ知らせる（設計書 4.5.3、決定 #60）
-		if (total > 0 && noRoomLeft(inventory, pickerSlots, stack)) {
-			notifyFull(player, stack);
+		double[] before = new double[pickerSlots.size()];
+		for (int i = 0; i < before.length; i++) {
+			before[i] = PickerData.fillLevel(inventory.getItem(pickerSlots.get(i)));
 		}
-		return total;
+		FillResult result = fill(player, inventory, pickerSlots, stack, stack.getCount());
+		if (result.inserted() > 0) {
+			if (noRoomLeft(inventory, pickerSlots, stack)) {
+				// この拾う処理で入ったぶんで埋まったときだけ知らせる（設計書 4.5.3、決定 #60）
+				notifyFull(player, stack);
+			} else if (!result.swapped()) {
+				// 入れ替えのお知らせを出していなければ、満杯が近いことを知らせる（設計書 4.5.4、決定 #68）
+				notifyNearFull(player, inventory, pickerSlots, before, ModConfig.nearFullThreshold());
+			}
+		}
+		return result.inserted();
+	}
+
+	/** fill の結果。入れた数と、入れ替えをしたか。 */
+	private record FillResult(int inserted, boolean swapped) {
+	}
+
+	/** 満杯が近いことを知らせる（設計書 4.5.4）。before は pickerSlots の順に、入れる前の詰まり具合。 */
+	private static void notifyNearFull(Player player, Inventory inventory, List<Integer> pickerSlots, double[] before, double threshold) {
+		int slot = nearFullSlot(inventory, pickerSlots, before, threshold);
+		if (slot >= 0) {
+			ItemStack shulker = PickerData.getStored(inventory.getItem(slot));
+			PickerFeedback.message(player, "picker_near_full", shulker.getHoverName(),
+					nearFullPercent(PickerData.fillLevel(PickerData.getContents(shulker))));
+			playSound(player, 1.5F);
+		}
+	}
+
+	/**
+	 * 詰まり具合が threshold をまたいだピッカーのうち、入れ替えの準備が無い最初の1つのスロット。無ければ -1（設計書 4.5.4。GameTest で使う）。
+	 * before は pickerSlots の順に、入れる前の詰まり具合。
+	 */
+	public static int nearFullSlot(Inventory inventory, List<Integer> pickerSlots, double[] before, double threshold) {
+		if (threshold <= 0) {
+			return -1;
+		}
+		boolean hasEmptyShulker = findEmptyShulker(inventory::getItem) >= 0;
+		for (int i = 0; i < pickerSlots.size(); i++) {
+			ItemStack picker = inventory.getItem(pickerSlots.get(i));
+			NonNullList<ItemStack> contents = PickerData.getContents(PickerData.getStored(picker));
+			if (crossedNearFull(before[i], PickerData.fillLevel(contents), PickerData.isFull(contents), threshold)
+					&& !(PickerData.swapsFull(picker) && hasEmptyShulker)) {
+				return pickerSlots.get(i);
+			}
+		}
+		return -1;
+	}
+
+	/** 詰まり具合が threshold をまたいで、満杯にはなっていないか（設計書 4.5.4）。threshold が 0 以下なら知らせない。 */
+	public static boolean crossedNearFull(double before, double after, boolean full, double threshold) {
+		return threshold > 0 && before < threshold && after >= threshold && !full;
+	}
+
+	/** 知らせに出す百分率（切り捨て）。 */
+	public static int nearFullPercent(double fillLevel) {
+		return (int) Math.floor(fillLevel * 100 + 1e-9);
 	}
 
 	/** stack をしまえるピッカーのスロット（4.5 の条件3・4）を、調べる順に返す。 */
@@ -91,11 +145,16 @@ public final class AutoCollector {
 			if (PickerData.isPicker(picker)
 					&& isEligible(PickerData.isRegistered(picker), PickerData.isPaused(picker), slot, openSlot)
 					&& PickerFilter.matches(PickerData.getFilter(picker), stack, matchComponents,
-							PickerData.excludesFilter(picker))) {
+							PickerData.excludesFilter(picker), contentsToMatch(picker))) {
 				pickerSlots.add(slot);
 			}
 		}
 		return pickerSlots;
+	}
+
+	/** 中身に合わせるピッカーなら登録シュルカーの中身、そうでなければ null（設計書 4.5.1、決定 #69）。 */
+	private static List<ItemStack> contentsToMatch(ItemStack picker) {
+		return PickerData.matchesContents(picker) ? PickerData.getContents(PickerData.getStored(picker)) : null;
 	}
 
 	/**
@@ -107,11 +166,12 @@ public final class AutoCollector {
 	}
 
 	/** pickerSlots のピッカーへ順に入れ、入りきらなければ入れ替えて入れる。入れた数を返す。 */
-	private static int fill(Player player, Inventory inventory, List<Integer> pickerSlots, ItemStack stack, int count) {
+	private static FillResult fill(Player player, Inventory inventory, List<Integer> pickerSlots, ItemStack stack, int count) {
 		int total = 0;
+		boolean swapped = false;
 		for (int slot : pickerSlots) {
 			if (total >= count) {
-				return total;
+				return new FillResult(total, false);
 			}
 			total += insertIntoPicker(inventory.getItem(slot), stack, count - total);
 		}
@@ -122,7 +182,7 @@ public final class AutoCollector {
 			while (total < count) {
 				int emptySlot = findEmptyShulker(inventory::getItem);
 				if (emptySlot < 0) {
-					return total;
+					return new FillResult(total, swapped);
 				}
 				ItemStack picker = inventory.getItem(slot);
 				ItemStack full = PickerData.getStored(picker);
@@ -132,6 +192,7 @@ public final class AutoCollector {
 				PickerRegistration.register(picker, empty);
 				PickerFeedback.message(player, "swapped", full.getHoverName(), empty.getHoverName());
 				PickerRegistration.playRegisterSound(player);
+				swapped = true;
 				int inserted = insertIntoPicker(picker, stack, count - total);
 				if (inserted == 0) {
 					// 空のシュルカーに入らないアイテムは canCollect で除いているので、ここには来ない
@@ -140,7 +201,7 @@ public final class AutoCollector {
 				total += inserted;
 			}
 		}
-		return total;
+		return new FillResult(total, swapped);
 	}
 
 	/**
@@ -162,9 +223,14 @@ public final class AutoCollector {
 	/** アクションバーと音で、ピッカーが満杯になったことを知らせる。音はそのプレイヤーにだけ届ける。 */
 	private static void notifyFull(Player player, ItemStack stack) {
 		PickerFeedback.message(player, "picker_full", stack.getHoverName());
+		playSound(player, 1.0F);
+	}
+
+	/** バンドルに入らないときの音を、そのプレイヤーにだけ鳴らす。満杯が近い知らせは高めの音程で聞き分ける。 */
+	private static void playSound(Player player, float pitch) {
 		if (player instanceof ServerPlayer serverPlayer) {
 			serverPlayer.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.BUNDLE_INSERT_FAIL),
-					SoundSource.PLAYERS, player.getX(), player.getY(), player.getZ(), 1.0F, 1.0F, player.getRandom().nextLong()));
+					SoundSource.PLAYERS, player.getX(), player.getY(), player.getZ(), 1.0F, pitch, player.getRandom().nextLong()));
 		}
 	}
 

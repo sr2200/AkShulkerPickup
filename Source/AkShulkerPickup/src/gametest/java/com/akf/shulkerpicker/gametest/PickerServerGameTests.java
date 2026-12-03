@@ -31,6 +31,10 @@ import com.akf.shulkerpicker.config.ModConfig;
 import com.akf.shulkerpicker.logic.AutoCollector;
 import com.akf.shulkerpicker.logic.PickerBlockInteraction;
 import com.akf.shulkerpicker.logic.PickerData;
+import com.akf.shulkerpicker.logic.PickerFilter;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import com.akf.shulkerpicker.registry.ModItems;
 import java.util.ArrayList;
 import java.util.List;
@@ -206,6 +210,92 @@ public class PickerServerGameTests {
 		PickerData.setFilter(player.getInventory().getItem(0), List.of(new ItemStack(Items.DIRT)));
 		player.getInventory().setItem(20, ItemStack.EMPTY);
 		helper.assertTrue(!AutoCollector.noRoomLeft(player, stone, false), "しまえるピッカーが無いのに満杯と判定された");
+		helper.succeed();
+	}
+
+	/** タグの見本：タグに入っているアイテムをしまい、ほかはしまわない。matchComponents がオンでもタグで合う（4.5.1、決定 #70）。 */
+	@GameTest
+	public void tagSampleCollectsTaggedItems(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack picker = registeredPicker(Items.SHULKER_BOX);
+		ItemStack logs = PickerFilter.tagSample(ItemTags.LOGS, helper.getLevel().enabledFeatures());
+		helper.assertTrue(!logs.isEmpty() && ItemTags.LOGS.equals(PickerFilter.tagOf(logs)), "原木のタグの見本が作れない: " + logs);
+		PickerData.setFilter(picker, List.of(logs));
+		player.getInventory().setItem(0, picker);
+
+		touch(helper, player, new ItemStack(Items.BIRCH_LOG, 5));
+		touch(helper, player, new ItemStack(Items.STONE, 3));
+		List<ItemStack> contents = PickerData.getContents(PickerData.getStored(player.getInventory().getItem(0)));
+		helper.assertValueEqual(countIn(contents, Items.BIRCH_LOG), 5, "シュルカーのシラカバの原木");
+		helper.assertValueEqual(countInInventory(player, Items.STONE), 3, "インベントリの石");
+
+		// コンポーネントまで比べる設定でも、名前の付いた原木はタグで合う
+		ItemStack named = new ItemStack(Items.OAK_LOG, 2);
+		named.set(DataComponents.CUSTOM_NAME, Component.literal("Named"));
+		helper.assertValueEqual(AutoCollector.collect(player, named, true), 2, "コンポーネントまで比べるときのタグの照合");
+
+		// 除外モードでは、タグに入っているものを除く
+		PickerData.setExcludesFilter(player.getInventory().getItem(0), true);
+		helper.assertValueEqual(AutoCollector.collect(player, new ItemStack(Items.OAK_LOG), false), 0, "除外モードで原木をしまった");
+		helper.assertValueEqual(AutoCollector.collect(player, new ItemStack(Items.DIRT), false), 1, "除外モードで土をしまわない");
+		helper.succeed();
+	}
+
+	/** 中身に合わせる：入っている種類だけをしまう。シュルカーが空ならすべてしまう（4.5.1、決定 #69）。 */
+	@GameTest
+	public void matchContentsCollectsWhatIsInside(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack picker = registeredPicker(Items.SHULKER_BOX, new ItemStack(Items.COBBLESTONE, 5));
+		PickerData.setMatchesContents(picker, true);
+		player.getInventory().setItem(0, picker);
+
+		touch(helper, player, new ItemStack(Items.COBBLESTONE, 10));
+		touch(helper, player, new ItemStack(Items.DIRT, 4));
+		List<ItemStack> contents = PickerData.getContents(PickerData.getStored(player.getInventory().getItem(0)));
+		helper.assertValueEqual(countIn(contents, Items.COBBLESTONE), 15, "シュルカーの丸石");
+		helper.assertValueEqual(countIn(contents, Items.DIRT), 0, "シュルカーの土（中身に無いもの）");
+		helper.assertValueEqual(countInInventory(player, Items.DIRT), 4, "インベントリの土");
+
+		// 見本に置いたものは、中身に無くてもしまう
+		PickerData.setFilter(player.getInventory().getItem(0), List.of(new ItemStack(Items.DIRT)));
+		helper.assertValueEqual(AutoCollector.collect(player, new ItemStack(Items.DIRT, 2), false), 2, "見本の土");
+
+		// 空のシュルカーなら、オフのときと同じくすべてしまう
+		ItemStack empty = registeredPicker(Items.SHULKER_BOX);
+		PickerData.setMatchesContents(empty, true);
+		player.getInventory().setItem(0, empty);
+		helper.assertValueEqual(AutoCollector.collect(player, new ItemStack(Items.DIAMOND, 3), false), 3, "空のシュルカーにダイヤ");
+		helper.assertValueEqual(AutoCollector.collect(player, new ItemStack(Items.EMERALD, 1), false), 0, "ダイヤだけになったのにエメラルドをしまった");
+		helper.succeed();
+	}
+
+	/** 満杯が近いことの知らせ（4.5.4、決定 #68）：割合をまたいだら出す。入れ替えの準備があれば出さない。 */
+	@GameTest
+	public void nearFullNoticeWhenCrossingThreshold(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack[] stacks = fullExcept(-1);
+		for (int i = 24; i < stacks.length; i++) {
+			stacks[i] = ItemStack.EMPTY;
+		}
+		ItemStack picker = registeredPicker(Items.SHULKER_BOX, stacks);
+		PickerData.setSwapsFull(picker, false);
+		player.getInventory().setItem(0, picker);
+		List<Integer> slots = List.of(0);
+
+		double before = PickerData.fillLevel(player.getInventory().getItem(0));
+		touch(helper, player, new ItemStack(Items.STONE, 64));
+		helper.assertValueEqual(AutoCollector.nearFullSlot(player.getInventory(), slots, new double[] {before}, 0.9), 0,
+				"90% をまたいだのに知らせない");
+		// 0 なら知らせない。もう超えていたら知らせない
+		helper.assertValueEqual(AutoCollector.nearFullSlot(player.getInventory(), slots, new double[] {before}, 0.0), -1, "0 なのに知らせた");
+		double after = PickerData.fillLevel(player.getInventory().getItem(0));
+		helper.assertValueEqual(AutoCollector.nearFullSlot(player.getInventory(), slots, new double[] {after}, 0.9), -1, "超えたあとにまた知らせた");
+
+		// 入れ替えがオンで空のシュルカーがあれば、満杯になっても困らないので知らせない
+		PickerData.setSwapsFull(player.getInventory().getItem(0), true);
+		player.getInventory().setItem(20, new ItemStack(Items.SHULKER_BOX));
+		helper.assertValueEqual(AutoCollector.nearFullSlot(player.getInventory(), slots, new double[] {before}, 0.9), -1,
+				"入れ替えできるのに知らせた");
 		helper.succeed();
 	}
 
@@ -814,6 +904,20 @@ public class PickerServerGameTests {
 		SetFilterSamplePayload.handle(new SetFilterSamplePayload(id, 3, diamond), context);
 		player.containerMenu.broadcastChanges();
 		helper.assertTrue(PickerData.getFilter(player.getInventory().getItem(0)).get(3).isEmpty(), "重複した見本がパケットで置けた");
+
+		// タグの見本：代表のアイテムにタグが付く。同じタグは重複。サーバーに無いタグは置かない。タグとアイテムは別物（決定 #70）
+		SetFilterSamplePayload.handle(new SetFilterSamplePayload(id, 4, diamond, Optional.of(ItemTags.LOGS)), context);
+		SetFilterSamplePayload.handle(new SetFilterSamplePayload(id, 5, diamond, Optional.of(ItemTags.LOGS)), context);
+		SetFilterSamplePayload.handle(new SetFilterSamplePayload(id, 6, diamond,
+				Optional.of(TagKey.create(Registries.ITEM, AkShulkerPicker.id("no_such_tag")))), context);
+		SetFilterSamplePayload.handle(new SetFilterSamplePayload(id, 7, Items.OAK_LOG.builtInRegistryHolder()), context);
+		player.containerMenu.broadcastChanges();
+		filter = PickerData.getFilter(player.getInventory().getItem(0));
+		helper.assertTrue(ItemTags.LOGS.equals(PickerFilter.tagOf(filter.get(4))) && filter.get(4).is(ItemTags.LOGS),
+				"タグの見本が入らない: " + filter);
+		helper.assertTrue(filter.get(5).isEmpty(), "同じタグが重複して置けた: " + filter);
+		helper.assertTrue(filter.get(6).isEmpty(), "無いタグが置けた: " + filter);
+		helper.assertTrue(filter.get(7).is(Items.OAK_LOG) && PickerFilter.tagOf(filter.get(7)) == null, "タグと同じアイテムが置けない: " + filter);
 
 		// 観戦モードの判定は確かめない（GameTest の仮のプレイヤーはゲームモードを変えられず、いつもクリエイティブ）
 		player.closeContainer();
