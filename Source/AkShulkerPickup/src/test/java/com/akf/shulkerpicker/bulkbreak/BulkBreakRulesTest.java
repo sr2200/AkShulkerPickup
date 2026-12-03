@@ -49,6 +49,7 @@ class BulkBreakRulesTest {
 		assertEquals(Direction.NORTH, BulkBreakRules.look(ToolKind.PICKAXE, Blocks.STONE.defaultBlockState(), Direction.NORTH));
 		assertTrue(ToolKind.HOE.harvests());
 		assertFalse(ToolKind.AXE.harvests());
+		assertFalse(ToolKind.SHEARS.harvests());
 	}
 
 	@Test

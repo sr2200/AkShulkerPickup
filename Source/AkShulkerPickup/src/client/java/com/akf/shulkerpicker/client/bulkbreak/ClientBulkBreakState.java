@@ -38,7 +38,7 @@ public final class ClientBulkBreakState {
 
 	public static BulkBreakMode mode() {
 		return new BulkBreakMode(enabled, ModConfig.bulkBreakSneak(), current(ToolKind.PICKAXE), current(ToolKind.SHOVEL),
-				current(ToolKind.AXE), current(ToolKind.HOE));
+				current(ToolKind.AXE), current(ToolKind.HOE), current(ToolKind.SHEARS));
 	}
 
 	public static BulkShape current(ToolKind kind) {

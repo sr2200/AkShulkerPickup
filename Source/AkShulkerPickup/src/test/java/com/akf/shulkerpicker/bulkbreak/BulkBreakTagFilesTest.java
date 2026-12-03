@@ -72,7 +72,7 @@ class BulkBreakTagFilesTest {
 	@Test
 	void expectedTagsExist() throws IOException, URISyntaxException {
 		List<String> names = tagNames();
-		for (String name : List.of("bulk_break_excluded", "bulk_harvest", "bulk_break_hoe")) {
+		for (String name : List.of("bulk_break_excluded", "bulk_harvest", "bulk_break_hoe", "bulk_break_shears")) {
 			assertTrue(names.contains(name), name + " が無い");
 		}
 		assertEquals(GROUP_COUNT, names.stream().filter(n -> n.startsWith(BulkBreakRules.GROUP_PREFIX)).count(), "つながりの組の数");
@@ -99,6 +99,26 @@ class BulkBreakTagFilesTest {
 			}
 		}
 		assertTrue(bad.isEmpty(), "見つからない項目: " + bad);
+	}
+
+	/** ハサミのアイテムタグ（決定 #67）。バニラのハサミが入り、共通タグは無い環境でも読めるよう required: false にする。 */
+	@Test
+	void shearsItemTag() throws IOException {
+		JsonObject json = read("/data/" + AkShulkerPicker.MOD_ID + "/tags/item/bulk_break_shears.json");
+		assertFalse(json.has("replace") && json.get("replace").getAsBoolean(), "replace: true");
+		boolean vanilla = false;
+		for (JsonElement element : json.getAsJsonArray("values")) {
+			if (element.isJsonObject()) {
+				JsonObject entry = element.getAsJsonObject();
+				assertTrue(entry.get("id").getAsString().startsWith("#c:"), entry.toString());
+				assertFalse(entry.get("required").getAsBoolean(), entry + " は required: false にする");
+			} else {
+				Identifier id = Identifier.parse(element.getAsString());
+				assertTrue(BuiltInRegistries.ITEM.containsKey(id), "アイテム " + id);
+				vanilla |= id.equals(Identifier.parse("minecraft:shears"));
+			}
+		}
+		assertTrue(vanilla, "minecraft:shears が無い");
 	}
 
 	@Test

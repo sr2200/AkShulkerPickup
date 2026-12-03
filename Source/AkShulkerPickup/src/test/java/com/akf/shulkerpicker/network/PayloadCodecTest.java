@@ -40,7 +40,8 @@ class PayloadCodecTest {
 	void bulkBreakModeRoundTrip() {
 		BulkBreakModePayload payload = new BulkBreakModePayload(new BulkBreakMode(true, SneakMode.ONLY,
 				BulkShape.rect(3, 3, 3), BulkShape.rect(5, 5, 1).withOrigin(0, 4).withCell(4, 4, false),
-				BulkShape.connected(), BulkShape.rect(9, 9, 1).withType(BulkShape.Type.CONNECTED_AREA)));
+				BulkShape.connected(), BulkShape.rect(9, 9, 1).withType(BulkShape.Type.CONNECTED_AREA),
+				BulkShape.rect(5, 5, 5)));
 		RegistryFriendlyByteBuf buf = buffer();
 		BulkBreakModePayload.STREAM_CODEC.encode(buf, payload);
 		assertEquals(payload, BulkBreakModePayload.STREAM_CODEC.decode(buf));

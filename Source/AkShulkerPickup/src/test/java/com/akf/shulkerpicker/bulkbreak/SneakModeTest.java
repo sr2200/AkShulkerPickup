@@ -46,11 +46,11 @@ class SneakModeTest {
 	@Test
 	void modeIsActiveOnlyWhenEnabledAndSneakMatches() {
 		BulkBreakMode on = new BulkBreakMode(true, SneakMode.ONLY, BulkShape.connected(), BulkShape.connected(),
-				BulkShape.connected(), BulkShape.connected());
+				BulkShape.connected(), BulkShape.connected(), BulkShape.connected());
 		assertTrue(on.activeFor(true));
 		assertFalse(on.activeFor(false));
 		BulkBreakMode off = new BulkBreakMode(false, SneakMode.IGNORE, BulkShape.connected(), BulkShape.connected(),
-				BulkShape.connected(), BulkShape.connected());
+				BulkShape.connected(), BulkShape.connected(), BulkShape.connected());
 		assertFalse(off.activeFor(true));
 		assertFalse(off.activeFor(false));
 	}
@@ -58,7 +58,8 @@ class SneakModeTest {
 	@Test
 	void modeStreamCodecRoundTrip() {
 		BulkBreakMode mode = new BulkBreakMode(true, SneakMode.IGNORE, BulkShape.rect(5, 5, 5), BulkShape.connected(),
-				BulkShape.rect(3, 3, 1).withOrigin(0, 0), BulkShape.rect(9, 9, 1).withType(BulkShape.Type.CONNECTED_AREA));
+				BulkShape.rect(3, 3, 1).withOrigin(0, 0), BulkShape.rect(9, 9, 1).withType(BulkShape.Type.CONNECTED_AREA),
+				BulkShape.rect(1, 2, 1));
 		ByteBuf buf = Unpooled.buffer();
 		BulkBreakMode.STREAM_CODEC.encode(buf, mode);
 		assertEquals(mode, BulkBreakMode.STREAM_CODEC.decode(buf));
@@ -70,7 +71,7 @@ class SneakModeTest {
 		// 壊れた値や、新しい版のクライアントから来た知らない値は既定（PAUSE）にする。
 		// 先頭は enabled（1バイト）、次がスニーク中の動きの番号（VarInt。128 未満なら1バイト）
 		BulkBreakMode ignore = new BulkBreakMode(true, SneakMode.IGNORE, BulkShape.connected(), BulkShape.connected(),
-				BulkShape.connected(), BulkShape.connected());
+				BulkShape.connected(), BulkShape.connected(), BulkShape.connected());
 		ByteBuf buf = Unpooled.buffer();
 		BulkBreakMode.STREAM_CODEC.encode(buf, ignore);
 		assertEquals(SneakMode.IGNORE.ordinal(), buf.getByte(1));

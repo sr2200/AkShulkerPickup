@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** 一括破壊の対象の道具の種類（設計書 4.11.2）。この順（ツルハシ → シャベル → 斧 → クワ）に調べる。 */
+/** 一括破壊の対象の道具の種類（設計書 4.11.2）。この順（ツルハシ → シャベル → 斧 → クワ → ハサミ）に調べる。 */
 public enum ToolKind {
 	PICKAXE("pickaxe", ItemTags.PICKAXES, BlockTags.MINEABLE_WITH_PICKAXE, List.of(
 			BulkShape.rect(3, 3, 1), BulkShape.rect(3, 3, 3), BulkShape.rect(5, 5, 5), BulkShape.connected())),
@@ -19,7 +19,10 @@ public enum ToolKind {
 			BulkShape.connected(), BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 1))),
 	/** 育ちきった作物の収穫と植え直し（4.11.9、決定 #61）と、葉の一括破壊（決定 #62）。mineable/hoe は使わない。 */
 	HOE("hoe", ItemTags.HOES, BulkBreakRules.HARVEST, List.of(
-			BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 1), BulkShape.rect(9, 9, 1), BulkShape.connected()));
+			BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 1), BulkShape.rect(9, 9, 1), BulkShape.connected())),
+	/** 葉・羊毛・ツタ・クモの巣など（決定 #67）。バニラにハサミのアイテムタグは無いので、この Mod のタグで決める。 */
+	SHEARS("shears", BulkBreakRules.SHEARS_ITEMS, BulkBreakRules.SHEARS_BREAK, List.of(
+			BulkShape.connected(), BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 5)));
 
 	private final String id;
 	private final TagKey<Item> itemTag;

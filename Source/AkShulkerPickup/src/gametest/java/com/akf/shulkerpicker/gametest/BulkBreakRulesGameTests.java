@@ -44,7 +44,7 @@ public class BulkBreakRulesGameTests {
 		same(helper, ToolKind.of(new ItemStack(Items.GOLDEN_AXE)), ToolKind.AXE, "金の斧");
 		same(helper, ToolKind.of(new ItemStack(Items.IRON_HOE)), ToolKind.HOE, "鉄のクワ");
 		same(helper, ToolKind.of(new ItemStack(Items.STICK)), null, "棒");
-		same(helper, ToolKind.of(new ItemStack(Items.SHEARS)), null, "ハサミ");
+		same(helper, ToolKind.of(new ItemStack(Items.SHEARS)), ToolKind.SHEARS, "ハサミ（決定 #67）");
 		same(helper, ToolKind.of(ItemStack.EMPTY), null, "素手");
 
 		same(helper, ToolKind.forBreak(pickaxe(), Blocks.STONE.defaultBlockState()), ToolKind.PICKAXE, "ツルハシで石");
@@ -57,6 +57,14 @@ public class BulkBreakRulesGameTests {
 		same(helper, ToolKind.forBreak(hoe, Blocks.STONE.defaultBlockState()), null, "クワで石");
 		// クワは mineable/hoe を使わないので、干し草の俵などは一括破壊しない
 		same(helper, ToolKind.forBreak(hoe, Blocks.HAY_BLOCK.defaultBlockState()), null, "クワで干し草の俵");
+		// ハサミは葉・羊毛・ツタ・ヒカリゴケ・クモの巣（決定 #67）
+		ItemStack shears = new ItemStack(Items.SHEARS);
+		same(helper, ToolKind.forBreak(shears, Blocks.OAK_LEAVES.defaultBlockState()), ToolKind.SHEARS, "ハサミで葉");
+		same(helper, ToolKind.forBreak(shears, Blocks.WOOL.white().defaultBlockState()), ToolKind.SHEARS, "ハサミで羊毛");
+		same(helper, ToolKind.forBreak(shears, Blocks.CARPET.white().defaultBlockState()), null, "ハサミでカーペット");
+		same(helper, ToolKind.forBreak(shears, Blocks.VINE.defaultBlockState()), ToolKind.SHEARS, "ハサミでツタ");
+		same(helper, ToolKind.forBreak(shears, Blocks.COBWEB.defaultBlockState()), ToolKind.SHEARS, "ハサミでクモの巣");
+		same(helper, ToolKind.forBreak(shears, Blocks.STONE.defaultBlockState()), null, "ハサミで石");
 		helper.succeed();
 	}
 
@@ -81,6 +89,11 @@ public class BulkBreakRulesGameTests {
 		same(helper, BulkBreakRules.originKind(hoe, mature), ToolKind.HOE, "育ちきった小麦");
 		helper.assertTrue(BulkBreakRules.harvesting(ToolKind.HOE, mature), "クワで作物は収穫");
 		helper.assertFalse(BulkBreakRules.harvesting(ToolKind.HOE, Blocks.OAK_LEAVES.defaultBlockState()), "クワで葉は普通の一括破壊");
+		// ハサミは isCorrectToolForDrops が false でも、適正な道具を求めないブロックなら一括で壊す（決定 #67）
+		ItemStack shears = new ItemStack(Items.SHEARS);
+		same(helper, BulkBreakRules.originKind(shears, Blocks.OAK_LEAVES.defaultBlockState()), ToolKind.SHEARS, "ハサミで葉");
+		same(helper, BulkBreakRules.originKind(shears, Blocks.WOOL.white().defaultBlockState()), ToolKind.SHEARS, "ハサミで羊毛");
+		same(helper, BulkBreakRules.originKind(shears, Blocks.COBWEB.defaultBlockState()), ToolKind.SHEARS, "ハサミでクモの巣");
 		helper.succeed();
 	}
 

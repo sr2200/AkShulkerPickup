@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:shears_extreme_breaking_speed",
+    "#minecraft:shears_major_breaking_speed",
+    "#minecraft:shears_minor_breaking_speed",
+    "minecraft:cobweb"
+  ]
+}

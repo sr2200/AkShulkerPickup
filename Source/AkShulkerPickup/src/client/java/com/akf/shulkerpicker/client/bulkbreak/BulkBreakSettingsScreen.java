@@ -31,7 +31,7 @@ public class BulkBreakSettingsScreen extends Screen {
 	private static final int TITLE_Y = 7;
 	private static final int TAB_Y = 18;
 	private static final int TAB_GAP = 4;
-	/** 道具のタブ（ツルハシ・シャベル・斧・クワ）を1行に並べる幅。 */
+	/** 道具のタブ（ツルハシ・シャベル・斧・クワ・ハサミ）を1行に並べる幅。 */
 	private static final int TAB_WIDTH = (WIDTH - MARGIN * 2 - TAB_GAP * (ToolKind.values().length - 1)) / ToolKind.values().length;
 	private static final int ROW_HEIGHT = 20;
 	private static final int CANDIDATE_Y = 41;

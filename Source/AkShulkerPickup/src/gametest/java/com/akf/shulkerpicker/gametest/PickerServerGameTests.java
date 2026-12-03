@@ -449,7 +449,7 @@ public class PickerServerGameTests {
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
 			givePicker(player);
 			BulkShape plane = BulkShape.rect(3, 3, 1);
-			BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane, plane));
+			BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane, plane, plane));
 			player.gameMode.destroyBlock(origin);
 			BulkBreakState.remove(player);
 			int atFeet = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(1.0)).size();
@@ -491,7 +491,7 @@ public class PickerServerGameTests {
 		player.getInventory().setItem(20, new ItemStack(Items.WHEAT_SEEDS));
 		givePicker(player);
 		BulkShape plane = BulkShape.rect(3, 3, 1);
-		BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane, plane));
+		BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane, plane, plane));
 		player.gameMode.destroyBlock(origin);
 		BulkBreakState.remove(player);
 
@@ -508,6 +508,39 @@ public class PickerServerGameTests {
 				.filter(e -> e.getItem().is(Items.WHEAT)).mapToInt(e -> e.getItem().getCount()).sum();
 		helper.assertValueEqual(wheat, 8, "収穫した小麦");
 		helper.assertValueEqual(hoe.getDamageValue(), 0, "クワの耐久値の減り（作物の硬さは 0）");
+		helper.succeed();
+	}
+
+	/** ハサミのつながりで、つながった白い羊毛をまとめて壊し、羊毛が落ちる。となりの赤い羊毛と石は残る（決定 #67）。 */
+	@GameTest
+	public void shearsBreakConnectedWool(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = player(helper);
+		player.setGameMode(GameType.SURVIVAL);
+		BlockPos stand = helper.absolutePos(new BlockPos(3, 1, 5));
+		player.snapTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180.0F, 0.0F);
+		BlockPos origin = stand.north(2).above();
+		List<BlockPos> wool = List.of(origin, origin.above(), origin.east(), origin.west());
+		for (BlockPos pos : wool) {
+			level.setBlockAndUpdate(pos, Blocks.WOOL.white().defaultBlockState());
+		}
+		level.setBlockAndUpdate(origin.east(2), Blocks.WOOL.red().defaultBlockState());
+		level.setBlockAndUpdate(origin.west(2), Blocks.STONE.defaultBlockState());
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
+		givePicker(player);
+		BulkShape connected = BulkShape.connected();
+		BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, connected, connected, connected, connected, connected));
+		player.gameMode.destroyBlock(origin);
+		BulkBreakState.remove(player);
+
+		for (BlockPos pos : wool) {
+			helper.assertTrue(level.getBlockState(pos).isAir(), pos + " の羊毛が壊れていない: " + level.getBlockState(pos));
+		}
+		helper.assertTrue(level.getBlockState(origin.east(2)).is(Blocks.WOOL.red()), "赤い羊毛は残る");
+		helper.assertTrue(level.getBlockState(origin.west(2)).is(Blocks.STONE), "石は残る");
+		int dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(origin).inflate(5.0)).stream()
+				.filter(e -> e.getItem().is(Items.WOOL.white())).mapToInt(e -> e.getItem().getCount()).sum();
+		helper.assertValueEqual(dropped, wool.size(), "落ちた白い羊毛");
 		helper.succeed();
 	}
 
@@ -533,7 +566,7 @@ public class PickerServerGameTests {
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_HOE));
 		givePicker(player);
 		BulkShape connected = BulkShape.connected();
-		BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, connected, connected, connected, connected));
+		BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, connected, connected, connected, connected, connected));
 		player.gameMode.destroyBlock(origin);
 		BulkBreakState.remove(player);
 
@@ -562,7 +595,7 @@ public class PickerServerGameTests {
 			BlockPos origin = stand.north(2).above();
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
 			BulkShape plane = BulkShape.rect(3, 3, 1);
-			BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane, plane));
+			BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane, plane, plane));
 
 			// ピッカーが無い：起点だけ
 			helper.assertValueEqual(breakWall(level, player, origin), 8, "ピッカーが無いときに残った数");
@@ -625,7 +658,7 @@ public class PickerServerGameTests {
 		PickerData.setFilter(picker, List.of(new ItemStack(Items.COBBLESTONE)));
 		player.getInventory().setItem(8, picker);
 		BulkShape plane = BulkShape.rect(3, 3, 1);
-		BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane, plane));
+		BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane, plane, plane));
 
 		player.gameMode.destroyBlock(origin);
 		// 足元に集まったアイテムに触れる（本物のプレイヤーなら次のティックで触れる）

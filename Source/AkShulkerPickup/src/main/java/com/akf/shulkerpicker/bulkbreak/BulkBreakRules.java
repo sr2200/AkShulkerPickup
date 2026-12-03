@@ -10,6 +10,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -27,6 +28,12 @@ public final class BulkBreakRules {
 
 	/** クワで普通に一括破壊するブロック（決定 #62。既定は葉。データパックで足せる）。 */
 	public static final TagKey<Block> HOE_BREAK = TagKey.create(Registries.BLOCK, AkShulkerPicker.id("bulk_break_hoe"));
+
+	/** ハサミで一括破壊するブロック（決定 #67。既定は葉・羊毛・ツタ・ヒカリゴケ・クモの巣。データパックで足せる）。 */
+	public static final TagKey<Block> SHEARS_BREAK = TagKey.create(Registries.BLOCK, AkShulkerPicker.id("bulk_break_shears"));
+
+	/** 一括破壊でハサミとして扱うアイテム（決定 #67。既定は minecraft:shears と #c:tools/shear）。 */
+	public static final TagKey<Item> SHEARS_ITEMS = TagKey.create(Registries.ITEM, AkShulkerPicker.id("bulk_break_shears"));
 
 	/** 作物の育ち具合の状態の名前（4.11.9）。 */
 	private static final String AGE = "age";
@@ -69,8 +76,19 @@ public final class BulkBreakRules {
 			return null;
 		}
 		// 作物は道具を選ばずにドロップするので、クワの収穫は育ちきっていることを条件にする（4.11.3）
-		boolean ok = harvesting(kind, origin) ? isMature(origin) : tool.isCorrectToolForDrops(origin);
+		boolean ok = harvesting(kind, origin) ? isMature(origin) : correctTool(kind, tool, origin);
 		return ok ? kind : null;
+	}
+
+	/**
+	 * ドロップが出る道具で壊すか（4.11.3 の 4）。ハサミは葉や羊毛で isCorrectToolForDrops が false になるので、
+	 * プレイヤーの hasCorrectToolForDrops と同じく、適正な道具を求めないブロックも認める（決定 #67）。
+	 */
+	public static boolean correctTool(ToolKind kind, ItemStack tool, BlockState state) {
+		if (kind == ToolKind.SHEARS && !state.requiresCorrectToolForDrops()) {
+			return true;
+		}
+		return tool.isCorrectToolForDrops(state);
 	}
 
 	/** 作物を収穫して植え直す一括破壊か（クワで、起点が作物。4.11.9）。クワでも起点が葉なら普通の一括破壊（決定 #62）。 */
@@ -122,7 +140,7 @@ public final class BulkBreakRules {
 			// クワで葉を壊すときは、作物を巻き込まない（植え直さずに壊さないため。決定 #62）
 			return false;
 		}
-		if (!tool.isCorrectToolForDrops(state)) {
+		if (!correctTool(kind, tool, state)) {
 			return false;
 		}
 		float hardness = state.getDestroySpeed(level, pos);

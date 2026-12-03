@@ -116,6 +116,10 @@ class ModConfigTest {
 		// クワは 3×3×1 → 5×5×1 → 9×9×1 → つながり（決定 #61）
 		assertEquals(List.of(BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 1), BulkShape.rect(9, 9, 1), BulkShape.connected()),
 				ModConfig.toolShapes(ToolKind.HOE).shapes());
+		// ハサミは つながり → 3×3×1 → 5×5×5（決定 #67）
+		assertEquals(List.of(BulkShape.connected(), BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 5)),
+				ModConfig.toolShapes(ToolKind.SHEARS).shapes());
+		assertEquals("bulkBreakShears", ModConfig.toolKey(ToolKind.SHEARS));
 	}
 
 	@Test
