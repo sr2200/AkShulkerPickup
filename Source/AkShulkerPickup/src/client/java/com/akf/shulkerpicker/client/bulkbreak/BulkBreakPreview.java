@@ -68,7 +68,8 @@ public final class BulkBreakPreview {
 		ClientLevel level = minecraft.level;
 		if (player == null || level == null || !ModConfig.bulkBreakPreview() || !ClientBulkBreakState.enabled()
 				|| !ClientServerConfig.bulkBreakEnabled() || !ModConfig.bulkBreakSneak().active(player.isShiftKeyDown())
-				|| player.isSpectator()) {
+				|| player.isSpectator()
+				|| !BulkBreakRules.pickerRequirementMet(ClientServerConfig.bulkBreakRequirePicker(), player)) {
 			lastKey = null;
 			return List.of();
 		}

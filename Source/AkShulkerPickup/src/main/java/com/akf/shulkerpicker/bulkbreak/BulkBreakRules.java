@@ -1,11 +1,15 @@
 package com.akf.shulkerpicker.bulkbreak;
 
 import com.akf.shulkerpicker.AkShulkerPicker;
+import com.akf.shulkerpicker.logic.AutoCollector;
+import com.akf.shulkerpicker.logic.PickerData;
 import java.util.Collections;
+import java.util.function.IntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -38,7 +42,24 @@ public final class BulkBreakRules {
 	private BulkBreakRules() {
 	}
 
-	/** 起点ブロックの条件（4.11.3 の 3・4）。合えば道具の種類、合わなければ null。 */
+	/**
+	 * ピッカーの条件（4.11.3 の 3、決定 #66）。設定でピッカーを求めないか、インベントリにピッカーがあれば true。
+	 */
+	public static boolean pickerRequirementMet(boolean requirePicker, Player player) {
+		return !requirePicker || hasPicker(player.getInventory()::getItem);
+	}
+
+	/** メイン、ホットバー、オフハンドにシュルカーピッカーがあるか（登録の有無は問わない）。装備スロットとカーソルは見ない。 */
+	public static boolean hasPicker(IntFunction<ItemStack> slots) {
+		for (int slot : AutoCollector.swapSearchOrder()) {
+			if (PickerData.isPicker(slots.apply(slot))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** 起点ブロックの条件（4.11.3 の 4・5）。合えば道具の種類、合わなければ null。 */
 	public static ToolKind originKind(ItemStack tool, BlockState origin) {
 		if (origin.isAir() || origin.is(EXCLUDED)) {
 			return null;

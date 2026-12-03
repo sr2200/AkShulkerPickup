@@ -100,6 +100,8 @@ class ModConfigTest {
 		Files.writeString(file, "{}", StandardCharsets.UTF_8);
 		assertEquals(ModConfig.LoadResult.LOADED, ModConfig.load(file));
 		assertTrue(ModConfig.bulkBreakEnabled());
+		// 一括破壊にはピッカーが要る（決定 #66）
+		assertTrue(ModConfig.bulkBreakRequirePicker());
 		assertEquals(125, ModConfig.bulkBreakMaxBlocks());
 		assertFalse(ModConfig.bulkBreakGatherDrops());
 		assertEquals(3.0, ModConfig.bulkBreakHardnessMargin());
@@ -136,7 +138,9 @@ class ModConfigTest {
 		ModConfig.setBulkBreakSneak(SneakMode.ONLY);
 		ModConfig.setBulkBreakMaxBlocks(200);
 		ModConfig.setBulkBreakPreview(false);
+		ModConfig.setBulkBreakRequirePicker(false);
 		ModConfig.save(file);
+		ModConfig.setBulkBreakRequirePicker(true);
 		ModConfig.setToolShapes(ToolKind.SHOVEL, ToolShapes.defaults(ToolKind.SHOVEL));
 		ModConfig.setBulkBreakSneak(SneakMode.PAUSE);
 
@@ -145,6 +149,7 @@ class ModConfigTest {
 		assertEquals(SneakMode.ONLY, ModConfig.bulkBreakSneak());
 		assertEquals(200, ModConfig.bulkBreakMaxBlocks());
 		assertFalse(ModConfig.bulkBreakPreview());
+		assertFalse(ModConfig.bulkBreakRequirePicker());
 		assertTrue(Files.readString(file, StandardCharsets.UTF_8).contains("\"bulkBreakShovel\""));
 	}
 }

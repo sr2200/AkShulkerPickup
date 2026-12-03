@@ -13,6 +13,7 @@ import com.akf.shulkerpicker.client.bulkbreak.BulkBreakPreview;
 import com.akf.shulkerpicker.client.bulkbreak.BulkBreakSettingsScreen;
 import com.akf.shulkerpicker.client.bulkbreak.ClientBulkBreakState;
 import com.akf.shulkerpicker.config.ModConfig;
+import com.akf.shulkerpicker.registry.ModItems;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -57,6 +58,9 @@ import net.minecraft.world.phys.AABB;
 public class BulkBreakClientGameTest implements FabricClientGameTest {
 	private static final List<String> LANGUAGES = List.of("en_us", "ja_jp");
 	private static final int BUTTON_PADDING = 8;
+
+	/** 一括破壊の条件（決定 #66）のためにピッカーを入れるスロット（メインの最後。ホットバーではない）。 */
+	private static final int PICKER_SLOT = 35;
 
 	private final List<String> problems = new ArrayList<>();
 
@@ -174,6 +178,7 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 				fits(font, add, where, "HUD", tr("hud", "bulk_break", ClientBulkBreakState.shapeLabel(shape)), Integer.MAX_VALUE);
 			}
 			fits(font, add, where, "HUD（無効）", tr("hud", "bulk_break_server_disabled"), Integer.MAX_VALUE);
+			fits(font, add, where, "HUD（ピッカーが必要）", tr("hud", "bulk_break_no_picker"), Integer.MAX_VALUE);
 			for (String key : List.of("bulk_break_on_no_tool", "bulk_break_off", "bulk_break_stopped_durability")) {
 				fits(font, add, where, "メッセージ", tr("message", key), Integer.MAX_VALUE);
 			}
@@ -256,9 +261,14 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 
 	/** キーで切り替えた状態が BulkBreakModePayload でサーバーへ届き、HUD に出ること（4.11.1）。 */
 	private void checkModeReachesServer(ClientGameTestContext context, TestSingleplayerContext singleplayer) {
-		singleplayer.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst()
-				.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE)));
-		context.waitFor(client -> client.player.getMainHandItem().is(Items.IRON_PICKAXE), 100);
+		singleplayer.getServer().runOnServer(server -> {
+			ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+			// 一括破壊にはピッカーが要る（決定 #66）
+			player.getInventory().setItem(PICKER_SLOT, new ItemStack(ModItems.SHULKER_PICKER));
+		});
+		context.waitFor(client -> client.player.getMainHandItem().is(Items.IRON_PICKAXE)
+				&& client.player.getInventory().getItem(PICKER_SLOT).is(ModItems.SHULKER_PICKER), 100);
 		// 本物の V キーを押す。一括破壊が切り替わり、画面は開かないこと
 		context.getInput().pressKey(InputConstants.KEY_V);
 		context.waitTicks(5);
@@ -288,6 +298,7 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 		}
 		context.takeScreenshot("bulk_break_hud");
 		checkHudWithoutTool(context);
+		checkHudWithoutPicker(context, singleplayer);
 		checkPreview(context, singleplayer);
 		context.getInput().pressKey(InputConstants.KEY_V);
 		context.waitTicks(5);
@@ -327,6 +338,25 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 		context.waitTicks(2);
 	}
 
+	/** ピッカーが無いあいだは「一括破壊：ピッカーが必要」が灰色で出ること（決定 #66）。 */
+	private void checkHudWithoutPicker(ClientGameTestContext context, TestSingleplayerContext singleplayer) {
+		singleplayer.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst()
+				.getInventory().setItem(PICKER_SLOT, ItemStack.EMPTY));
+		context.waitFor(client -> client.player.getInventory().getItem(PICKER_SLOT).isEmpty(), 100);
+		Component hud = context.computeOnClient(client -> BulkBreakHud.text(client.player));
+		String expected = Component.translatable("hud.ak_shulker_picker.bulk_break_no_picker").getString();
+		if (hud == null || !hud.getString().equals(expected)) {
+			problems.add("ピッカーが無いのに「一括破壊：ピッカーが必要」が出ない（" + (hud == null ? "null" : hud.getString()) + "）");
+		}
+		if (context.computeOnClient(client -> BulkBreakHud.active(client.player))) {
+			problems.add("ピッカーが無いのに HUD が白い");
+		}
+		context.takeScreenshot("bulk_break_hud_no_picker");
+		singleplayer.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst()
+				.getInventory().setItem(PICKER_SLOT, new ItemStack(ModItems.SHULKER_PICKER)));
+		context.waitFor(client -> client.player.getInventory().getItem(PICKER_SLOT).is(ModItems.SHULKER_PICKER), 100);
+	}
+
 	/** 見ている石の壁に、一緒に壊すブロックの枠が出ること（4.11.4）。 */
 	private void checkPreview(ClientGameTestContext context, TestSingleplayerContext singleplayer) {
 		ToolShapes original = ModConfig.toolShapes(ToolKind.PICKAXE);
@@ -356,6 +386,7 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 
 	private static List<String> checkBreaking(ServerPlayer player) {
 		List<String> found = new ArrayList<>();
+		player.getInventory().setItem(PICKER_SLOT, new ItemStack(ModItems.SHULKER_PICKER));
 		ServerLevel level = player.level();
 		player.setGameMode(GameType.SURVIVAL);
 		BlockPos base = player.blockPosition().above(60);
@@ -415,6 +446,14 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 		setMode(player, false, SneakMode.PAUSE, plane);
 		player.gameMode.destroyBlock(origin);
 		expect(found, "オフのときに残った数", countSolid(level, origin), 8);
+
+		// 4'. ピッカーが無ければ1つだけ（決定 #66）
+		fill(level, origin, Blocks.STONE);
+		setMode(player, true, SneakMode.PAUSE, plane);
+		player.getInventory().setItem(PICKER_SLOT, ItemStack.EMPTY);
+		player.gameMode.destroyBlock(origin);
+		expect(found, "ピッカーが無いときに残った数", countSolid(level, origin), 8);
+		player.getInventory().setItem(PICKER_SLOT, new ItemStack(ModItems.SHULKER_PICKER));
 		clearPlane(level, origin);
 
 		// 5. 斧でつながり：斜めにつながった原木

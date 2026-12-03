@@ -14,7 +14,8 @@ import net.minecraft.server.level.ServerPlayer;
  * サーバー設定をクライアントへ送るパケット（設計書 8章）。表示（ツールチップ、一括破壊の HUD と枠）のためだけに使う。
  * 送るのはプレイヤーが参加したときと、サーバー側の設定が変わったとき。
  */
-public record ServerConfigPayload(boolean enabled, boolean matchComponents, boolean bulkBreakEnabled, int bulkBreakMaxBlocks,
+public record ServerConfigPayload(boolean enabled, boolean matchComponents, boolean bulkBreakEnabled, boolean bulkBreakRequirePicker,
+		int bulkBreakMaxBlocks,
 		double bulkBreakHardnessMargin) implements CustomPacketPayload {
 	public static final Type<ServerConfigPayload> TYPE = new Type<>(AkShulkerPicker.id("server_config"));
 
@@ -22,13 +23,14 @@ public record ServerConfigPayload(boolean enabled, boolean matchComponents, bool
 			ByteBufCodecs.BOOL, ServerConfigPayload::enabled,
 			ByteBufCodecs.BOOL, ServerConfigPayload::matchComponents,
 			ByteBufCodecs.BOOL, ServerConfigPayload::bulkBreakEnabled,
+			ByteBufCodecs.BOOL, ServerConfigPayload::bulkBreakRequirePicker,
 			ByteBufCodecs.VAR_INT, ServerConfigPayload::bulkBreakMaxBlocks,
 			ByteBufCodecs.DOUBLE, ServerConfigPayload::bulkBreakHardnessMargin,
 			ServerConfigPayload::new);
 
 	public static ServerConfigPayload current() {
 		return new ServerConfigPayload(ModConfig.enabled(), ModConfig.matchComponents(), ModConfig.bulkBreakEnabled(),
-				ModConfig.bulkBreakMaxBlocks(), ModConfig.bulkBreakHardnessMargin());
+				ModConfig.bulkBreakRequirePicker(), ModConfig.bulkBreakMaxBlocks(), ModConfig.bulkBreakHardnessMargin());
 	}
 
 	/** 接続中の全プレイヤーへ送り直す。サーバーのスレッドで呼ぶ。 */

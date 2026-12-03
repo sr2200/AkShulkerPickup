@@ -68,6 +68,7 @@ public final class YaclConfigScreen {
 						.build())
 				.option(booleanOption("bulkBreakPreview", ModConfig.DEFAULT_BULK_BREAK_PREVIEW, ModConfig::bulkBreakPreview, ModConfig::setBulkBreakPreview))
 				.option(booleanOption("bulkBreakEnabled", ModConfig.DEFAULT_BULK_BREAK_ENABLED, ModConfig::bulkBreakEnabled, ModConfig::setBulkBreakEnabled))
+				.option(booleanOption("bulkBreakRequirePicker", ModConfig.DEFAULT_BULK_BREAK_REQUIRE_PICKER, ModConfig::bulkBreakRequirePicker, ModConfig::setBulkBreakRequirePicker))
 				.option(Option.<Integer>createBuilder()
 						.name(tr("bulkBreakMaxBlocks"))
 						.description(OptionDescription.of(tr("bulkBreakMaxBlocks.description")))

@@ -11,6 +11,7 @@ public final class ClientServerConfig {
 	private static volatile boolean enabled = ModConfig.DEFAULT_ENABLED;
 	private static volatile boolean matchComponents = ModConfig.DEFAULT_MATCH_COMPONENTS;
 	private static volatile boolean bulkBreakEnabled = ModConfig.DEFAULT_BULK_BREAK_ENABLED;
+	private static volatile boolean bulkBreakRequirePicker = ModConfig.DEFAULT_BULK_BREAK_REQUIRE_PICKER;
 	private static volatile int bulkBreakMaxBlocks = ModConfig.DEFAULT_BULK_BREAK_MAX_BLOCKS;
 	private static volatile double bulkBreakHardnessMargin = ModConfig.DEFAULT_BULK_BREAK_HARDNESS_MARGIN;
 
@@ -29,6 +30,10 @@ public final class ClientServerConfig {
 		return bulkBreakEnabled;
 	}
 
+	public static boolean bulkBreakRequirePicker() {
+		return bulkBreakRequirePicker;
+	}
+
 	public static int bulkBreakMaxBlocks() {
 		return bulkBreakMaxBlocks;
 	}
@@ -45,6 +50,7 @@ public final class ClientServerConfig {
 	public static void set(ServerConfigPayload payload) {
 		set(payload.enabled(), payload.matchComponents());
 		bulkBreakEnabled = payload.bulkBreakEnabled();
+		bulkBreakRequirePicker = payload.bulkBreakRequirePicker();
 		bulkBreakMaxBlocks = payload.bulkBreakMaxBlocks();
 		bulkBreakHardnessMargin = payload.bulkBreakHardnessMargin();
 	}
@@ -53,6 +59,7 @@ public final class ClientServerConfig {
 	public static void reset() {
 		set(ModConfig.DEFAULT_ENABLED, ModConfig.DEFAULT_MATCH_COMPONENTS);
 		bulkBreakEnabled = ModConfig.DEFAULT_BULK_BREAK_ENABLED;
+		bulkBreakRequirePicker = ModConfig.DEFAULT_BULK_BREAK_REQUIRE_PICKER;
 		bulkBreakMaxBlocks = ModConfig.DEFAULT_BULK_BREAK_MAX_BLOCKS;
 		bulkBreakHardnessMargin = ModConfig.DEFAULT_BULK_BREAK_HARDNESS_MARGIN;
 	}

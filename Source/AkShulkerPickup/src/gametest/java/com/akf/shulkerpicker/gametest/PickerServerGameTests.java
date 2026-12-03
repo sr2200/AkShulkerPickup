@@ -447,6 +447,7 @@ public class PickerServerGameTests {
 				}
 			}
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+			givePicker(player);
 			BulkShape plane = BulkShape.rect(3, 3, 1);
 			BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane, plane));
 			player.gameMode.destroyBlock(origin);
@@ -488,6 +489,7 @@ public class PickerServerGameTests {
 		player.setItemInHand(InteractionHand.MAIN_HAND, hoe);
 		// 起点の分の種は、ほかの作物のドロップが少なくても足りるよう、インベントリにも1つ入れておく
 		player.getInventory().setItem(20, new ItemStack(Items.WHEAT_SEEDS));
+		givePicker(player);
 		BulkShape plane = BulkShape.rect(3, 3, 1);
 		BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane, plane));
 		player.gameMode.destroyBlock(origin);
@@ -529,6 +531,7 @@ public class PickerServerGameTests {
 		BlockState mature = Blocks.WHEAT.defaultBlockState().setValue(BlockStateProperties.AGE_7, 7);
 		level.setBlockAndUpdate(crop, mature);
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_HOE));
+		givePicker(player);
 		BulkShape connected = BulkShape.connected();
 		BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, connected, connected, connected, connected));
 		player.gameMode.destroyBlock(origin);
@@ -540,6 +543,69 @@ public class PickerServerGameTests {
 		helper.assertTrue(level.getBlockState(origin.west(2)).is(Blocks.OAK_LOG), "原木は残る");
 		helper.assertTrue(level.getBlockState(crop).equals(mature), "作物は残る");
 		helper.succeed();
+	}
+
+	/**
+	 * ピッカーの条件（4.11.3 の 3、決定 #66）。既定ではピッカーが無いと1つだけ壊す。未登録のピッカーでもオフハンドのピッカーでも一括で壊す。
+	 * bulkBreakRequirePicker をオフにすると、ピッカーが無くても一括で壊す。
+	 */
+	@GameTest
+	public void bulkBreakNeedsPicker(GameTestHelper helper) {
+		boolean original = ModConfig.bulkBreakRequirePicker();
+		ModConfig.setBulkBreakRequirePicker(ModConfig.DEFAULT_BULK_BREAK_REQUIRE_PICKER);
+		try {
+			ServerLevel level = helper.getLevel();
+			ServerPlayer player = player(helper);
+			player.setGameMode(GameType.SURVIVAL);
+			BlockPos stand = helper.absolutePos(new BlockPos(3, 1, 5));
+			player.snapTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180.0F, 0.0F);
+			BlockPos origin = stand.north(2).above();
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+			BulkShape plane = BulkShape.rect(3, 3, 1);
+			BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane, plane));
+
+			// ピッカーが無い：起点だけ
+			helper.assertValueEqual(breakWall(level, player, origin), 8, "ピッカーが無いときに残った数");
+			// 未登録のピッカーがインベントリ（メイン）にある：一括
+			player.getInventory().setItem(20, new ItemStack(ModItems.SHULKER_PICKER));
+			helper.assertValueEqual(breakWall(level, player, origin), 0, "未登録のピッカーがあるときに残った数");
+			// オフハンドの登録済みのピッカー：一括
+			player.getInventory().setItem(20, ItemStack.EMPTY);
+			player.setItemInHand(InteractionHand.OFF_HAND, registeredPicker(Items.SHULKER_BOX));
+			helper.assertValueEqual(breakWall(level, player, origin), 0, "オフハンドにピッカーがあるときに残った数");
+			// 設定でピッカーを求めない：ピッカーが無くても一括
+			player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+			ModConfig.setBulkBreakRequirePicker(false);
+			helper.assertValueEqual(breakWall(level, player, origin), 0, "設定がオフでピッカーが無いときに残った数");
+			BulkBreakState.remove(player);
+		} finally {
+			ModConfig.setBulkBreakRequirePicker(original);
+		}
+		helper.succeed();
+	}
+
+	/** 3×3 の石の壁を作って起点を壊し、残った石の数を返す。 */
+	private static int breakWall(ServerLevel level, ServerPlayer player, BlockPos origin) {
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dy = -1; dy <= 1; dy++) {
+				level.setBlockAndUpdate(origin.offset(dx, dy, 0), Blocks.STONE.defaultBlockState());
+			}
+		}
+		player.gameMode.destroyBlock(origin);
+		int left = 0;
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dy = -1; dy <= 1; dy++) {
+				if (!level.getBlockState(origin.offset(dx, dy, 0)).isAir()) {
+					left++;
+				}
+			}
+		}
+		return left;
+	}
+
+	/** 一括破壊の条件（決定 #66）を満たすよう、未登録のピッカーをインベントリに入れる。 */
+	private static void givePicker(ServerPlayer player) {
+		player.getInventory().setItem(35, new ItemStack(ModItems.SHULKER_PICKER));
 	}
 
 	private void bulkBreakIntoPicker(GameTestHelper helper) {

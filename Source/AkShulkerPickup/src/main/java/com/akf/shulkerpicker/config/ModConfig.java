@@ -34,6 +34,7 @@ public final class ModConfig {
 	public static final boolean DEFAULT_SHOW_TOOLTIP_CONTENTS = true;
 	public static final boolean DEFAULT_ITEM_LIST_BESIDE = false;
 	public static final boolean DEFAULT_BULK_BREAK_ENABLED = true;
+	public static final boolean DEFAULT_BULK_BREAK_REQUIRE_PICKER = true;
 	public static final int DEFAULT_BULK_BREAK_MAX_BLOCKS = 125;
 	public static final boolean DEFAULT_BULK_BREAK_GATHER_DROPS = false;
 	public static final double DEFAULT_BULK_BREAK_HARDNESS_MARGIN = 3.0;
@@ -48,6 +49,7 @@ public final class ModConfig {
 	private static volatile boolean itemListBeside = DEFAULT_ITEM_LIST_BESIDE;
 	// 一括破壊（設計書 4.11、5.4）。サーバー側の値
 	private static volatile boolean bulkBreakEnabled = DEFAULT_BULK_BREAK_ENABLED;
+	private static volatile boolean bulkBreakRequirePicker = DEFAULT_BULK_BREAK_REQUIRE_PICKER;
 	private static volatile int bulkBreakMaxBlocks = DEFAULT_BULK_BREAK_MAX_BLOCKS;
 	private static volatile boolean bulkBreakGatherDrops = DEFAULT_BULK_BREAK_GATHER_DROPS;
 	private static volatile double bulkBreakHardnessMargin = DEFAULT_BULK_BREAK_HARDNESS_MARGIN;
@@ -100,6 +102,15 @@ public final class ModConfig {
 
 	public static void setBulkBreakEnabled(boolean value) {
 		bulkBreakEnabled = value;
+	}
+
+	/** 一括破壊にシュルカーピッカーを持っていることを求めるか（設計書 4.11.3、決定 #66）。 */
+	public static boolean bulkBreakRequirePicker() {
+		return bulkBreakRequirePicker;
+	}
+
+	public static void setBulkBreakRequirePicker(boolean value) {
+		bulkBreakRequirePicker = value;
 	}
 
 	/** 1回の一括破壊で壊す数の上限（起点を含む）。 */
@@ -203,6 +214,7 @@ public final class ModConfig {
 			// 0.0.6 までの swapFullShulker はピッカーごとの設定に移したので読まない（設計書 5.4）
 			itemListBeside = readBoolean(json, "itemListBeside", DEFAULT_ITEM_LIST_BESIDE);
 			bulkBreakEnabled = readBoolean(json, "bulkBreakEnabled", DEFAULT_BULK_BREAK_ENABLED);
+			bulkBreakRequirePicker = readBoolean(json, "bulkBreakRequirePicker", DEFAULT_BULK_BREAK_REQUIRE_PICKER);
 			bulkBreakMaxBlocks = BulkBreakRules.clampMaxBlocks((int) readNumber(json, "bulkBreakMaxBlocks", DEFAULT_BULK_BREAK_MAX_BLOCKS));
 			bulkBreakGatherDrops = readBoolean(json, "bulkBreakGatherDrops", DEFAULT_BULK_BREAK_GATHER_DROPS);
 			bulkBreakHardnessMargin = BulkBreakRules.clampHardnessMargin(
@@ -270,6 +282,7 @@ public final class ModConfig {
 		showTooltipContents = DEFAULT_SHOW_TOOLTIP_CONTENTS;
 		itemListBeside = DEFAULT_ITEM_LIST_BESIDE;
 		bulkBreakEnabled = DEFAULT_BULK_BREAK_ENABLED;
+		bulkBreakRequirePicker = DEFAULT_BULK_BREAK_REQUIRE_PICKER;
 		bulkBreakMaxBlocks = DEFAULT_BULK_BREAK_MAX_BLOCKS;
 		bulkBreakGatherDrops = DEFAULT_BULK_BREAK_GATHER_DROPS;
 		bulkBreakHardnessMargin = DEFAULT_BULK_BREAK_HARDNESS_MARGIN;
@@ -290,6 +303,7 @@ public final class ModConfig {
 		json.addProperty("showTooltipContents", showTooltipContents);
 		json.addProperty("itemListBeside", itemListBeside);
 		json.addProperty("bulkBreakEnabled", bulkBreakEnabled);
+		json.addProperty("bulkBreakRequirePicker", bulkBreakRequirePicker);
 		json.addProperty("bulkBreakMaxBlocks", bulkBreakMaxBlocks);
 		json.addProperty("bulkBreakGatherDrops", bulkBreakGatherDrops);
 		json.addProperty("bulkBreakHardnessMargin", bulkBreakHardnessMargin);

@@ -3,6 +3,7 @@ package com.akf.shulkerpicker.client.bulkbreak;
 import static com.akf.shulkerpicker.client.screen.ScreenText.tr;
 
 import com.akf.shulkerpicker.AkShulkerPicker;
+import com.akf.shulkerpicker.bulkbreak.BulkBreakRules;
 import com.akf.shulkerpicker.bulkbreak.ToolKind;
 import com.akf.shulkerpicker.client.ClientServerConfig;
 import com.akf.shulkerpicker.config.ModConfig;
@@ -39,6 +40,9 @@ public final class BulkBreakHud {
 		if (!ClientServerConfig.bulkBreakEnabled()) {
 			return tr("hud", "bulk_break_server_disabled");
 		}
+		if (!BulkBreakRules.pickerRequirementMet(ClientServerConfig.bulkBreakRequirePicker(), player)) {
+			return tr("hud", "bulk_break_no_picker");
+		}
 		ToolKind kind = ToolKind.of(player.getMainHandItem());
 		if (kind == null) {
 			return tr("hud", "bulk_break_on");
@@ -48,7 +52,9 @@ public final class BulkBreakHud {
 
 	/** 今は一括で壊す状態か（白で出すか）。 */
 	public static boolean active(LocalPlayer player) {
-		return ClientServerConfig.bulkBreakEnabled() && ToolKind.of(player.getMainHandItem()) != null
+		return ClientServerConfig.bulkBreakEnabled()
+				&& BulkBreakRules.pickerRequirementMet(ClientServerConfig.bulkBreakRequirePicker(), player)
+				&& ToolKind.of(player.getMainHandItem()) != null
 				&& ModConfig.bulkBreakSneak().active(player.isShiftKeyDown());
 	}
 

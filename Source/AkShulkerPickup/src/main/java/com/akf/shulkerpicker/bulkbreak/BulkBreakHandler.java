@@ -57,6 +57,9 @@ public final class BulkBreakHandler {
 		if (!mode.activeFor(player.isShiftKeyDown())) {
 			return true;
 		}
+		if (!BulkBreakRules.pickerRequirementMet(ModConfig.bulkBreakRequirePicker(), player)) {
+			return true;
+		}
 		ItemStack tool = player.getMainHandItem();
 		ToolKind kind = BulkBreakRules.originKind(tool, state);
 		if (kind == null) {

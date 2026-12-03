@@ -26,9 +26,9 @@ class PayloadCodecTest {
 	@Test
 	void serverConfigRoundTrip() {
 		for (ServerConfigPayload payload : new ServerConfigPayload[] {
-				new ServerConfigPayload(true, false, true, 64, 1.5),
-				new ServerConfigPayload(false, true, false, 729, 0.0),
-				new ServerConfigPayload(true, true, true, 1, 100.0)}) {
+				new ServerConfigPayload(true, false, true, true, 64, 1.5),
+				new ServerConfigPayload(false, true, false, false, 729, 0.0),
+				new ServerConfigPayload(true, true, true, false, 1, 100.0)}) {
 			RegistryFriendlyByteBuf buf = buffer();
 			ServerConfigPayload.STREAM_CODEC.encode(buf, payload);
 			assertEquals(payload, ServerConfigPayload.STREAM_CODEC.decode(buf));
