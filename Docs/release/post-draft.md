@@ -10,6 +10,7 @@
 >   - `tooltip.png`：インベントリでピッカーのツールチップ（中身とフィルター）
 >   - `bulk_settings.png`：壊し方の設定画面（十字の形・奥行き3）
 >   - `harvest.png`：麦畑でクワの一括収穫（5×5）の枠
+> - サムネイル：`Docs/release/thumbnail.png`（1280×720、版の番号入り）。リリースビルドの後に `Source/AkShulkerPickup` で `pwsh tools/thumbnail/genthumb.ps1` を実行して作り直す
 > - 撮った絵は平らな世界に作った場面です。見栄えのよい写真を手で撮った時は差し替えてください（手で撮ったものは `Docs/release/Screenshot/` に置く）
 > - 版：`./gradlew build -Prelease` で作った版（今は 0.0.26。リリースビルドで 0.1.0 になる。下の本文は 0.1.0 で書いてある）。jar は `Source/AkShulkerPickup/build/libs/ak_shulker_picker-0.1.0.jar`（`-sources` の付かない方）。【日付】は公開する日
 > - `bulk_break.png`（HUD をホットバーの上に移した）と `settings.png`（ボタンの3行目）は、公開前に `shots.bat` で撮り直す（TODO.todo）
