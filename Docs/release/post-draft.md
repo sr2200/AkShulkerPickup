@@ -15,7 +15,7 @@
 > - 版：`./gradlew build -Prelease` で作った版（今は 0.0.26。リリースビルドで 0.1.0 になる。下の本文は 0.1.0 で書いてある）。配る zip は `Source/AkShulkerPickup/build/distributions/AkShulkerPicker-0.1.0.zip`（jar・LICENSE・README.txt。`./gradlew build -Prelease releaseZip` で作る）。【日付】は公開する日
 > - `bulk_break.png`（HUD をホットバーの上に移した）と `settings.png`（ボタンの3行目）は、公開前に `shots.bat` で撮り直す（TODO.todo）
 > - 【ソースコードのURL】：GitHub のリポジトリを公開するならその URL。非公開のままなら、その行を消して「ソースコードはご連絡ください」などにする
-> - 機能を足した時は「できること」を、版を上げた時は「更新履歴」の先頭を直す
+> - 機能を足した時は「できること」を、版を上げた時は「更新履歴」の先頭を直す（`Docs/release/CHANGES-short.md` のその版の内容を1行にまとめて足す。詳しい内容は `CHANGES.md`）
 
 **タイトル案**：【Java版26.3/Fabric】Ak Shulker Picker ― 拾ったアイテムをシュルカーボックスへ直接しまう＋道具で一括破壊 MOD
 
