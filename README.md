@@ -174,8 +174,8 @@ Mod Menu と YACL の両方を入れると、Mod Menu の一覧からゲーム�
 Java 25 が必要です。`Source/AkShulkerPickup/` で実行します。
 
 ```text
-./gradlew build            # ビルドとテスト（パッチ番号が上がる：0.0.1 → 0.0.2）
-./gradlew build -Prelease  # リリースビルド（マイナーを上げてパッチを 0 に：0.0.2 → 0.1.0）
+build.bat                  # ビルドとテスト（版は上げない。開発中は 0.1.1-dev.3+26.3 のような版になる）
+release.bat minor          # 公開用のビルド（patch：直しだけ、minor：機能を足した、major：ワールドや設定の形が変わる）
 ./gradlew runClient        # クライアントを起動
 ./gradlew runServer        # 専用サーバーを起動
 ./gradlew test             # 単体テスト
@@ -184,7 +184,7 @@ Java 25 が必要です。`Source/AkShulkerPickup/` で実行します。
 ./gradlew runClientGameTest -Pcompat=none     # Mod Menu と YACL なしで確かめる（-Pcompat=modmenu なら Mod Menu だけ）
 ```
 
-できた jar は `Source/AkShulkerPickup/build/libs/` に出力されます。バージョン番号は `Source/AkShulkerPickup/version.properties` に記録されます。
+できた jar は `Source/AkShulkerPickup/build/libs/` に出力されます。最後に公開した版は `Source/AkShulkerPickup/gradle.properties` の `version` に書きます（`release.bat` が書きかえます）。
 
 ## ライセンス
 

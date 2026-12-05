@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)   # Source/AkShulkerPickup
 if (-not $Version) {
-    $m = [regex]::Match((Get-Content (Join-Path $root 'version.properties') -Raw), '(?m)^version=(\S+)')
+    $m = [regex]::Match((Get-Content (Join-Path $root 'gradle.properties') -Raw), '(?m)^version=(\S+)')
     $Version = $m.Groups[1].Value
 }
 $W = 1280; $H = 720

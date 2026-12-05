@@ -1,6 +1,6 @@
 # push とプルリクエストのたびに、ビルド・単体テスト・サーバーの GameTest を動かす。
 # Gradle プロジェクトは Source/AkShulkerPickup にあるので、そこで実行する。
-# -Pci を付けて、version.properties の番号を上げずにビルドする（設計書 7.6）。
+# 版は build.gradle が付ける（開発中は 0.1.1-dev.3+26.3 の形。コミット数を数えるので、履歴をすべて取る。設計書 7.6）。
 # クライアント GameTest は画面が要るので、ここでは動かさない（手元で ./gradlew runClientGameTest）。
 
 name: build
@@ -15,6 +15,8 @@ jobs:
     steps:
       - name: checkout repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - name: validate gradle wrapper
         uses: gradle/actions/wrapper-validation@v6
       - name: setup jdk
@@ -27,9 +29,9 @@ jobs:
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: build and unit tests
-        run: ./gradlew build -Pci
+        run: ./gradlew build
       - name: server gametests
-        run: ./gradlew runGameTest -Pci
+        run: ./gradlew runGameTest
       - name: capture build artifacts
         if: always()
         uses: actions/upload-artifact@v7

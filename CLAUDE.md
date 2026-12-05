@@ -23,19 +23,19 @@ Ak Shulker Picker（Mod ID: `ak_shulker_picker`）の開発ガイド。仕様の
 `Source/AkShulkerPickup/` で実行する。
 
 ```text
-./gradlew build          # ビルドとテスト（成功するとパッチ番号が上がる：0.0.1 → 0.0.2）
-./gradlew build -Prelease releaseZip  # リリースビルド（マイナーを上げてパッチを 0 に：0.0.2 → 0.1.0）と配布用の zip（build/distributions/AkShulkerPicker-<版>.zip：jar・LICENSE・src/dist/README.txt。releaseZip だけなら版は上がらない。遊ぶ人向けの説明を変えたら README.txt も直す）
+build.bat                # ビルドとテスト（版は上げない。開発中の版 0.1.1-dev.3+26.3 の形が自動で付く。./gradlew build と同じ）
+release.bat minor        # 公開用（patch / minor / major で版を上げ、CHANGES.md の「未リリース」を版と日付にし、-Prelease で jar と配布用の zip（build/distributions/AkShulkerPicker-<版>+26.3.zip：jar・LICENSE・src/dist/README.txt）、サムネイル、スクリーンショットを作る。遊ぶ人向けの説明を変えたら README.txt も直す。ユーザーに確認してから実行する）
 ./gradlew runClient      # クライアントを起動
 ./gradlew runServer      # 専用サーバーを起動
 ./gradlew runClientGameTest  # クライアント GameTest（画面の文字の確認。スクリーンショットは build/run/clientGameTest/screenshots）
 python tools/gen_gui_textures.py  # GUI テクスチャを作り直す
 shots.bat                # 投稿ページ用のスクリーンショット5枚（下の説明）
-pwsh tools/thumbnail/genthumb.ps1  # 投稿ページのサムネイル（Docs/release/thumbnail.png、1280×720、版の番号入り。リリースビルドの後に作り直す。Windows PowerShell 5 では日本語が化ける）
+pwsh tools/thumbnail/genthumb.ps1  # 投稿ページのサムネイル（Docs/release/thumbnail.png、1280×720、版の番号入り。release.bat が作り直す。Windows PowerShell 5 では日本語が化ける）
 ```
 
 `shots.bat` は、クラフターズコロニーの投稿ページ（下書きは `Docs/release/post-draft.md`）用のスクリーンショット5枚（一括破壊・設定画面・ツールチップ・壊し方の設定画面・クワの収穫、1920×1080）を `Docs/release/Screenshot/auto/` に撮る（`runClientGameTestShots`、テストの `PostScreenshots`。平らな世界に坑道と麦畑を作って撮る。ほかのクライアント GameTest はこの時は何もしない。版は上げない。ゲームの窓が数分開くので操作しない）。手本は AK Trade Expansion の `shots.bat`。
 
-バージョンは `Source/AkShulkerPickup/version.properties` に記録する（設計書 7.6）。`gradle.properties` に `version` は書かない。試しにビルドしただけで番号を進めたくないときは、`version.properties` を元に戻す。
+版の付け方は設計書 7.6（2026-12-04 に変えた。テンプレート `../_ModTemplate` と同じ）。版は `大.中.小+26.3`。`gradle.properties` の `version` は**最後に公開した版**で、変えるのは `release.bat` だけ（手で書きかえない）。小は直しだけ（`patch`）、中は機能を足した・変えた（`minor`）、大はワールドや設定の形が変わる（`major`）。開発中のビルドは自動で `<次の小の版>-dev.<コミット数>+26.3` になる。公開したら、コミットしてからタグ `v<版>`（例 `v0.2.0`）を付けて push する（ユーザーに確認してから）。
 
 ## 実装ルール
 
@@ -55,5 +55,5 @@ pwsh tools/thumbnail/genthumb.ps1  # 投稿ページのサムネイル（Docs/re
 ## 作業の進め方
 
 - タスクは `TODO.todo` で管理する。終わったものは `✔` にし、`@done(YY-MM-DD HH:mm)` を付ける。
-- **変更履歴**：0.1.0 より後に入れた、遊ぶ人に見える変更は `Docs/release/CHANGES.md` の「未リリース」に、遊ぶ人向けの言葉で書く（追加・変更・修正。設定を足したら設定名も書く。公開前の機能を直した時は、その機能の「追加」の説明を書き直す）。短い版 `Docs/release/CHANGES-short.md`（投稿ページの更新履歴用、1つの変更を1行）も合わせて直す。リリースビルド（`./gradlew build -Prelease releaseZip`）を実行したら、両方の「未リリース」の見出しをそのバージョンと日付に変え、新しい「未リリース」を上に作る。同時に投稿ページの下書き `Docs/release/post-draft.md` の「更新履歴」の先頭に、そのバージョンの `CHANGES-short.md` を1行にまとめて足し、機能を足した時は「できること」と zip の `src/dist/README.txt` も直す（手本は AK Trade Expansion の `docs/release/CHANGES.md`）
+- **変更履歴**：0.1.0 より後に入れた、遊ぶ人に見える変更は `Docs/release/CHANGES.md` の「未リリース」に、遊ぶ人向けの言葉で書く（追加・変更・修正。設定を足したら設定名も書く。公開前の機能を直した時は、その機能の「追加」の説明を書き直す）。短い版 `Docs/release/CHANGES-short.md`（投稿ページの更新履歴用、1つの変更を1行）も合わせて直す。公開の時は `release.bat patch` / `minor` / `major` が、両方の「未リリース」の見出しをその版と日付に変え、新しい「未リリース」を上に作る。同時に投稿ページの下書き `Docs/release/post-draft.md` の「更新履歴」の先頭に、そのバージョンの `CHANGES-short.md` を1行にまとめて足し、機能を足した時は「できること」と zip の `src/dist/README.txt` も直す（手本は AK Trade Expansion の `docs/release/CHANGES.md`）
 - 仕様で迷ったら設計書 11章「未決事項・確認事項」を見る。そこに無ければユーザーに確認する。

@@ -3,33 +3,35 @@ plugins {
 	id 'maven-publish'
 }
 
-// バージョン番号（設計書 7.6）
-// ./gradlew build           → パッチを上げる（0.0.1 → 0.0.2）
-// ./gradlew build -Prelease → マイナーを上げてパッチを 0 に戻す（0.0.2 → 0.1.0）
-// build 以外のタスクと、-Pci を付けたとき（GitHub Actions）は、version.properties の番号をそのまま使う。
-def versionFile = layout.projectDirectory.file('version.properties')
-def storedVersion = providers.fileContents(versionFile).asText.get()
-		.readLines()
-		.find { it.startsWith('version=') }
-		?.substring('version='.length())
-		?.trim()
-if (!(storedVersion ==~ /\d+\.\d+\.\d+/)) {
-	throw new GradleException("version.properties の version が不正です: ${storedVersion}")
-}
-def (int major, int minor, int patch) = storedVersion.tokenize('.').collect { it as int }
-def isBuild = gradle.startParameter.taskNames.any { it == 'build' || it.endsWith(':build') } &&
-		!providers.gradleProperty('ci').isPresent()
-def isRelease = providers.gradleProperty('release').isPresent()
-if (isBuild) {
-	if (isRelease) {
-		minor += 1
-		patch = 0
-	} else {
-		patch += 1
+// ---- Version (CLAUDE.md "版の付け方") ----
+// gradle.properties "version" is the last published version. A release build (-Prelease: release.bat, the GitHub
+// release workflow) uses it as is; any other build is a development build of the next patch version, numbered by the
+// commits since the tag v<version> (0.2.0 -> 0.2.1-dev.3). The Minecraft version goes after "+" (build metadata:
+// Fabric Loader ignores it when comparing versions).
+def runGit = { List<String> args ->
+	try {
+		def r = providers.exec {
+			commandLine(["git"] + args)
+			workingDir = rootDir
+			ignoreExitValue = true
+		}
+		return r.result.get().exitValue == 0 ? r.standardOutput.asText.get().trim() : null
+	} catch (Exception ignored) {
+		return null // no git
 	}
 }
-version = "${major}.${minor}.${patch}"
-logger.lifecycle("ak_shulker_picker のバージョン: ${version}${isBuild ? (isRelease ? '（リリースビルド）' : '（通常のビルド）') : ''}")
+def publishedVersion = project.version.toString()
+def versionMatch = publishedVersion =~ /^(\d+)\.(\d+)\.(\d+)$/
+if (!versionMatch.matches()) {
+	throw new GradleException("gradle.properties: version must be like 1.2.3, not ${publishedVersion}")
+}
+def modVersion = publishedVersion
+if (!providers.gradleProperty("release").isPresent()) {
+	def nextPatch = "${versionMatch.group(1)}.${versionMatch.group(2)}.${(versionMatch.group(3) as int) + 1}"
+	def commits = runGit(["rev-list", "--count", "v${publishedVersion}..HEAD"]) ?: runGit(["rev-list", "--count", "HEAD"]) ?: "0"
+	modVersion = "${nextPatch}-dev.${commits}"
+}
+version = "${modVersion}+${project.minecraft_version}"
 
 repositories {
 	// 任意の連携 Mod（設計書 6章）
@@ -134,18 +136,6 @@ processResources {
 
 	filesMatching("fabric.mod.json") {
 		expand "version": version
-	}
-}
-
-// build が成功したときだけ、新しい番号を version.properties に書き込む
-tasks.named('build') {
-	if (isBuild) {
-		def target = versionFile.asFile
-		def newVersion = version.toString()
-		doLast {
-			target.text = "version=${newVersion}\n"
-			logger.lifecycle("version.properties を ${newVersion} に更新しました")
-		}
 	}
 }
 
