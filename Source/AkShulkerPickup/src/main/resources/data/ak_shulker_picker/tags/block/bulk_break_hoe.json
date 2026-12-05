@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "#minecraft:leaves"
+    "#minecraft:leaves",
+    "minecraft:moss_block",
+    "minecraft:moss_carpet",
+    "minecraft:pale_moss_block",
+    "minecraft:pale_moss_carpet"
   ]
 }

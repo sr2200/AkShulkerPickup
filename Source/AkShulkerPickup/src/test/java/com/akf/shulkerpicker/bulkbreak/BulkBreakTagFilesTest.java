@@ -35,8 +35,8 @@ import org.junit.jupiter.api.Test;
  */
 class BulkBreakTagFilesTest {
 	private static final String TAG_DIR = "/data/" + AkShulkerPicker.MOD_ID + "/tags/block/";
-	/** つながりの組の数（鉱石8・木13。決定 #55）。 */
-	private static final int GROUP_COUNT = 21;
+	/** つながりの組の数（鉱石8・木13・苔2。決定 #55、#72）。 */
+	private static final int GROUP_COUNT = 23;
 
 	@BeforeAll
 	static void bootstrap() {

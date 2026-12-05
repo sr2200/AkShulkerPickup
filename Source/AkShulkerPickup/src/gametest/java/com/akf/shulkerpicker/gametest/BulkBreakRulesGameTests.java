@@ -54,6 +54,8 @@ public class BulkBreakRulesGameTests {
 		ItemStack hoe = new ItemStack(Items.IRON_HOE);
 		same(helper, ToolKind.forBreak(hoe, Blocks.OAK_LEAVES.defaultBlockState()), ToolKind.HOE, "クワで葉（決定 #62）");
 		same(helper, ToolKind.forBreak(hoe, Blocks.WHEAT.defaultBlockState()), ToolKind.HOE, "クワで小麦");
+		same(helper, ToolKind.forBreak(hoe, Blocks.MOSS_BLOCK.defaultBlockState()), ToolKind.HOE, "クワで苔ブロック（決定 #72）");
+		same(helper, ToolKind.forBreak(hoe, Blocks.PALE_MOSS_CARPET.defaultBlockState()), ToolKind.HOE, "クワで薄灰色の苔のカーペット");
 		same(helper, ToolKind.forBreak(hoe, Blocks.STONE.defaultBlockState()), null, "クワで石");
 		// クワは mineable/hoe を使わないので、干し草の俵などは一括破壊しない
 		same(helper, ToolKind.forBreak(hoe, Blocks.HAY_BLOCK.defaultBlockState()), null, "クワで干し草の俵");
@@ -175,7 +177,33 @@ public class BulkBreakRulesGameTests {
 		helper.succeed();
 	}
 
-	/** つながりの組のタグ（bulk_break_group/*）：21組あり、どれも2つ以上のブロックを持ち、1つのブロックが2つの組に入らない。 */
+	/** クワで苔をまとめて壊す（決定 #72）。苔ブロックと苔のカーペットは同じ組。作物や下の石は巻き込まない。 */
+	@GameTest
+	public void hoeBreaksMoss(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ItemStack hoe = new ItemStack(Items.IRON_HOE);
+		BlockState origin = Blocks.MOSS_BLOCK.defaultBlockState();
+		same(helper, BulkBreakRules.originKind(hoe, origin), ToolKind.HOE, "苔ブロックが起点");
+		helper.assertFalse(BulkBreakRules.harvesting(ToolKind.HOE, origin), "苔は収穫でなく普通の一括破壊");
+		BlockState mature = Blocks.WHEAT.defaultBlockState().setValue(BlockStateProperties.AGE_7, 7);
+		BlockState[] states = {Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.MOSS_CARPET.defaultBlockState(),
+				Blocks.PALE_MOSS_BLOCK.defaultBlockState(), Blocks.STONE.defaultBlockState(), mature};
+		boolean[] connected = {true, true, false, false, false};
+		float originHardness = origin.getDestroySpeed(level, helper.absolutePos(BlockPos.ZERO));
+		for (int i = 0; i < states.length; i++) {
+			// カーペットや作物は支えが無いと消えるので、置かずに状態だけで判定する
+			BlockPos pos = helper.absolutePos(new BlockPos(i, 1, 2));
+			BlockState state = states[i];
+			boolean actual = BulkBreakRules.canBreakTogether(level, pos, state, origin, ToolKind.HOE, hoe, BulkShape.Type.CONNECTED,
+					originHardness, BulkBreakRules.MAX_HARDNESS_MARGIN);
+			helper.assertValueEqual(actual, connected[i], "つながりで苔ブロックから " + state.getBlock().getName().getString());
+		}
+		helper.assertTrue(BulkBreakRules.sameGroup(Blocks.PALE_MOSS_CARPET.defaultBlockState(), Blocks.PALE_MOSS_BLOCK.defaultBlockState()),
+				"薄灰色の苔ブロックとカーペット");
+		helper.succeed();
+	}
+
+	/** つながりの組のタグ（bulk_break_group/*）：23組あり、どれも2つ以上のブロックを持ち、1つのブロックが2つの組に入らない。 */
 	@GameTest
 	public void bulkBreakGroupTags(GameTestHelper helper) {
 		Map<String, List<String>> members = new TreeMap<>();
@@ -194,7 +222,7 @@ public class BulkBreakRulesGameTests {
 				overlaps.add(name + " → " + groups);
 			}
 		}
-		helper.assertValueEqual(members.size(), 21, "つながりの組の数（中身のある組）");
+		helper.assertValueEqual(members.size(), 23, "つながりの組の数（中身のある組）");
 		List<String> small = members.entrySet().stream().filter(e -> e.getValue().size() < 2).map(Map.Entry::getKey).toList();
 		helper.assertTrue(small.isEmpty(), "ブロックが1つしかない組: " + small);
 		helper.assertTrue(overlaps.isEmpty(), "2つの組に入っているブロック: " + overlaps);

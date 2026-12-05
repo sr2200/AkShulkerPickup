@@ -17,7 +17,7 @@ public enum ToolKind {
 			BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 1), BulkShape.connected())),
 	AXE("axe", ItemTags.AXES, BlockTags.MINEABLE_WITH_AXE, List.of(
 			BulkShape.connected(), BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 1))),
-	/** 育ちきった作物の収穫と植え直し（4.11.9、決定 #61）と、葉の一括破壊（決定 #62）。mineable/hoe は使わない。 */
+	/** 育ちきった作物の収穫と植え直し（4.11.9、決定 #61）と、葉と苔の一括破壊（決定 #62、#72）。mineable/hoe は使わない。 */
 	HOE("hoe", ItemTags.HOES, BulkBreakRules.HARVEST, List.of(
 			BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 1), BulkShape.rect(9, 9, 1), BulkShape.connected())),
 	/** 葉・羊毛・ツタ・クモの巣など（決定 #67）。バニラにハサミのアイテムタグは無いので、この Mod のタグで決める。 */

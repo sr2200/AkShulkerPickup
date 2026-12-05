@@ -26,7 +26,7 @@ public final class BulkBreakRules {
 	/** クワでまとめて収穫して植え直す作物（4.11.9。データパックで足せる）。 */
 	public static final TagKey<Block> HARVEST = TagKey.create(Registries.BLOCK, AkShulkerPicker.id("bulk_harvest"));
 
-	/** クワで普通に一括破壊するブロック（決定 #62。既定は葉。データパックで足せる）。 */
+	/** クワで普通に一括破壊するブロック（決定 #62、#72。既定は葉と苔。データパックで足せる）。 */
 	public static final TagKey<Block> HOE_BREAK = TagKey.create(Registries.BLOCK, AkShulkerPicker.id("bulk_break_hoe"));
 
 	/** ハサミで一括破壊するブロック（決定 #67。既定は葉・羊毛・ツタ・ヒカリゴケ・クモの巣。データパックで足せる）。 */
