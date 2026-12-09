@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public class FilterSlot extends Slot {
 	public FilterSlot(Container container, int slot, int x, int y) {
-		super(container, slot, x, y);
+		super(container, slot, x, y, Slot.Section.CONTAINER);
 	}
 
 	@Override

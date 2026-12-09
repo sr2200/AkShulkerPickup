@@ -12,16 +12,18 @@ import com.akf.shulkerpicker.logic.PickerFilter;
 import com.akf.shulkerpicker.menu.FilterSlot;
 import com.akf.shulkerpicker.menu.ShulkerPickerMenu;
 import com.akf.shulkerpicker.network.SetFilterSamplePayload;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
@@ -105,6 +107,8 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 			// 一覧と設定画面を合わせて中央に置く（レシピ本と同じ形）
 			int left = (width - BESIDE_TOTAL_WIDTH) / 2;
 			leftPos = left + ItemListPanel.WIDTH + BESIDE_GAP;
+			// 26.4 ではスロットはウィジェットで、super.init() の時の leftPos で作られている。動かした leftPos に合わせ直す
+			updateScreenPositions();
 			besidePanel.init(left, topPos, this::addRenderableWidget);
 		}
 		toggleButton = addRenderableWidget(Button.builder(toggleText(), button -> press(ShulkerPickerMenu.BUTTON_TOGGLE))
@@ -246,13 +250,13 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	}
 
 	@Override
-	protected void slotClicked(Slot slot, int slotId, int buttonNum, ContainerInput input) {
+	protected void slotClicked(@Nullable SlotWidget widget, int slotId, int buttonNum, ContainerInput input) {
 		// 空のカーソルで見本スロットをクリックしたら、サーバーへは送らずにアイテム一覧を開く
-		if (slot instanceof FilterSlot && input == ContainerInput.PICKUP && menu.getCarried().isEmpty()) {
+		if (widget != null && widget.slot() instanceof FilterSlot slot && input == ContainerInput.PICKUP && menu.getCarried().isEmpty()) {
 			openItemList(slot.getContainerSlot());
 			return;
 		}
-		super.slotClicked(slot, slotId, buttonNum, input);
+		super.slotClicked(widget, slotId, buttonNum, input);
 	}
 
 	@Override
@@ -280,12 +284,12 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	}
 
 	@Override
-	protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
+	protected boolean hasClickedOutside(double mouseX, double mouseY) {
 		// 横の一覧の上でのクリックで、持っているアイテムを捨てないようにする
 		if (besidePanel != null && besidePanel.contains(mouseX, mouseY)) {
 			return false;
 		}
-		return super.hasClickedOutside(mouseX, mouseY, left, top);
+		return super.hasClickedOutside(mouseX, mouseY);
 	}
 
 	private void press(int id) {
@@ -347,19 +351,19 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(graphics, mouseX, mouseY, partialTick);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		super.extractBackground(graphics);
+		graphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
 		if (besidePanel != null) {
 			besidePanel.extractBackground(graphics);
 		}
 	}
 
 	@Override
-	public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractContents(graphics, mouseX, mouseY, partialTick);
+	public void extractContents(GuiGraphicsExtractor graphics) {
+		super.extractContents(graphics);
 		if (besidePanel != null) {
-			besidePanel.extractForeground(graphics, mouseX, mouseY);
+			besidePanel.extractForeground(graphics, graphics.mouseX(), graphics.mouseY());
 			// 入れる先の見本スロットを枠で示す
 			Slot target = menu.getSlot(ShulkerPickerMenu.FILTER_START + targetSlot);
 			graphics.outline(leftPos + target.x - 1, topPos + target.y - 1, 18, 18, TARGET_COLOR);
@@ -367,31 +371,59 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	}
 
 	@Override
-	protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
-		super.extractSlot(graphics, slot, mouseX, mouseY);
-		if (slot instanceof FilterSlot && PickerFilter.tagOf(slot.getItem()) != null) {
-			TagSamples.extractMark(graphics, font, slot.x, slot.y);
-		}
-	}
-
-	@Override
-	protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-		if (hoveredSlot instanceof FilterSlot && menu.getCarried().isEmpty()) {
-			TagKey<Item> tag = PickerFilter.tagOf(hoveredSlot.getItem());
-			if (tag != null) {
-				// タグの見本は、代表のアイテムではなくタグを出す（設計書 4.6.2）
-				graphics.setComponentTooltipForNextFrame(font, TagSamples.tooltip(tag), mouseX, mouseY);
-				return;
+	protected void extractSlots(GuiGraphicsExtractor graphics) {
+		super.extractSlots(graphics);
+		// タグの見本に「#」を重ねる。26.4 ではスロットは画面の左上で平行移動されずに描かれるので、leftPos と topPos を足す
+		for (Slot slot : menu.slots) {
+			if (slot instanceof FilterSlot && slot.isActive() && PickerFilter.tagOf(slot.getItem()) != null) {
+				TagSamples.extractMark(graphics, font, leftPos + slot.x, topPos + slot.y);
 			}
 		}
-		super.extractTooltip(graphics, mouseX, mouseY);
-		if (hoveredSlot instanceof FilterSlot && !hoveredSlot.hasItem() && menu.getCarried().isEmpty()) {
-			graphics.setTooltipForNextFrame(font, tr("button", "open_item_list"), mouseX, mouseY);
+	}
+
+	/** 26.4 ではスロットのツールチップはスロットのウィジェットが出す。見本スロットだけ自前の説明にする。 */
+	@Override
+	protected void updateSlotWidgets() {
+		SlotWidget.TooltipProvider normal = SlotWidget.defaultTooltip(minecraft);
+		SlotWidget.TooltipProvider filter = new FilterTooltip(normal);
+		List<SlotWidget> widgets = new ArrayList<>();
+		for (Slot slot : menu.slots) {
+			widgets.add(new SlotWidget(slot, minecraft, imageWidth, leftPos, topPos, slot instanceof FilterSlot ? filter : normal));
+		}
+		setSlotWidgets(widgets);
+	}
+
+	/** 見本スロット index のツールチップ。出さないときは null（GameTest で使う）。 */
+	public @Nullable Tooltip filterTooltip(int index) {
+		return new FilterTooltip(SlotWidget.defaultTooltip(minecraft)).forSlot(menu.getSlot(ShulkerPickerMenu.FILTER_START + index));
+	}
+
+	/** 見本スロットのツールチップ。カーソルの下にあるあいだ、毎フレーム聞かれる。 */
+	private final class FilterTooltip implements SlotWidget.TooltipProvider {
+		private final SlotWidget.TooltipProvider normal;
+
+		FilterTooltip(SlotWidget.TooltipProvider normal) {
+			this.normal = normal;
+		}
+
+		@Override
+		public @Nullable Tooltip forFilledSlot(Slot slot, ItemStack stack) {
+			TagKey<Item> tag = PickerFilter.tagOf(stack);
+			if (tag != null && menu.getCarried().isEmpty()) {
+				// タグの見本は、代表のアイテムではなくタグを出す（設計書 4.6.2）
+				return Tooltip.createForItem(TagSamples.tooltip(tag), stack);
+			}
+			return normal.forFilledSlot(slot, stack);
+		}
+
+		@Override
+		public @Nullable Tooltip forEmptySlot(Slot slot) {
+			return menu.getCarried().isEmpty() ? Tooltip.create(tr("button", "open_item_list")) : null;
 		}
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+	protected void extractLabels(GuiGraphicsExtractor graphics) {
 		// タイトルとインベントリのラベルも幅に収めるため、super は呼ばずにここで描く
 		graphics.text(font, fit(font, title.getString(), LABEL_WIDTH), titleLabelX, titleLabelY, TEXT_COLOR, false);
 		graphics.text(font, fit(font, playerInventoryTitle.getString(), LABEL_WIDTH), inventoryLabelX, inventoryLabelY, TEXT_COLOR, false);

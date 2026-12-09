@@ -5,7 +5,6 @@ import com.akf.shulkerpicker.logic.PickerRegistration;
 import com.akf.shulkerpicker.menu.ShulkerPickerMenu;
 import com.akf.shulkerpicker.network.ServerConfigPayload;
 import com.akf.shulkerpicker.network.SetFilterSamplePayload;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -498,8 +497,19 @@ public class PickerServerGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * コマンドを打ち、コマンドが返した値を返す（打てなかったら -1）。
+	 * 26.4 の Commands はディスパッチャーを外に出さないので、結果は CommandSourceStack のコールバックで受け取る。
+	 */
+	private static int commandResult(MinecraftServer server, String command) {
+		int[] result = {-1};
+		server.getCommands().performPrefixedCommand(
+				server.createCommandSourceStack().withCallback((success, value) -> result[0] = value), command);
+		return result[0];
+	}
+
 	private static Slot slotWith(ItemStack stack) {
-		Slot slot = new Slot(new SimpleContainer(1), 0, 0, 0);
+		Slot slot = new Slot(new SimpleContainer(1), 0, 0, 0, Slot.Section.CONTAINER);
 		slot.set(stack);
 		return slot;
 	}
@@ -529,6 +539,8 @@ public class PickerServerGameTests {
 			player.setGameMode(GameType.SURVIVAL);
 			BlockPos stand = helper.absolutePos(new BlockPos(3, 1, 5));
 			player.snapTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180.0F, 0.0F);
+			// 向きは頭の向きで決まる。26.4 の仮のプレイヤーは頭の向きがばらばらなので、体と同じにそろえる
+			player.setYHeadRot(180.0F);
 			// 足元から離れた壁（5 ブロック先）を壊す
 			BlockPos origin = stand.north(5).above();
 			for (int dx = -1; dx <= 1; dx++) {
@@ -564,6 +576,8 @@ public class PickerServerGameTests {
 		player.setGameMode(GameType.SURVIVAL);
 		BlockPos stand = helper.absolutePos(new BlockPos(3, 1, 5));
 		player.snapTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180.0F, 0.0F);
+		// 向きは頭の向きで決まる。26.4 の仮のプレイヤーは頭の向きがばらばらなので、体と同じにそろえる
+		player.setYHeadRot(180.0F);
 		BlockPos origin = stand.north(3);
 		BlockState mature = Blocks.WHEAT.defaultBlockState().setValue(BlockStateProperties.AGE_7, 7);
 		BlockState growing = Blocks.WHEAT.defaultBlockState().setValue(BlockStateProperties.AGE_7, 3);
@@ -609,6 +623,8 @@ public class PickerServerGameTests {
 		player.setGameMode(GameType.SURVIVAL);
 		BlockPos stand = helper.absolutePos(new BlockPos(3, 1, 5));
 		player.snapTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180.0F, 0.0F);
+		// 向きは頭の向きで決まる。26.4 の仮のプレイヤーは頭の向きがばらばらなので、体と同じにそろえる
+		player.setYHeadRot(180.0F);
 		BlockPos origin = stand.north(2).above();
 		List<BlockPos> wool = List.of(origin, origin.above(), origin.east(), origin.west());
 		for (BlockPos pos : wool) {
@@ -642,6 +658,8 @@ public class PickerServerGameTests {
 		player.setGameMode(GameType.SURVIVAL);
 		BlockPos stand = helper.absolutePos(new BlockPos(3, 1, 5));
 		player.snapTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180.0F, 0.0F);
+		// 向きは頭の向きで決まる。26.4 の仮のプレイヤーは頭の向きがばらばらなので、体と同じにそろえる
+		player.setYHeadRot(180.0F);
 		BlockPos origin = stand.north(2).above();
 		BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
 		List<BlockPos> leafPositions = List.of(origin, origin.above(), origin.east(), origin.east().above(), origin.west());
@@ -682,6 +700,8 @@ public class PickerServerGameTests {
 			player.setGameMode(GameType.SURVIVAL);
 			BlockPos stand = helper.absolutePos(new BlockPos(3, 1, 5));
 			player.snapTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180.0F, 0.0F);
+			// 向きは頭の向きで決まる。26.4 の仮のプレイヤーは頭の向きがばらばらなので、体と同じにそろえる
+			player.setYHeadRot(180.0F);
 			BlockPos origin = stand.north(2).above();
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
 			BulkShape plane = BulkShape.rect(3, 3, 1);
@@ -737,6 +757,8 @@ public class PickerServerGameTests {
 		player.setGameMode(GameType.SURVIVAL);
 		BlockPos stand = helper.absolutePos(new BlockPos(3, 1, 5));
 		player.snapTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180.0F, 0.0F);
+		// 向きは頭の向きで決まる。26.4 の仮のプレイヤーは頭の向きがばらばらなので、体と同じにそろえる
+		player.setYHeadRot(180.0F);
 		BlockPos origin = stand.north(2).above();
 		for (int dx = -1; dx <= 1; dx++) {
 			for (int dy = -1; dy <= 1; dy++) {
@@ -983,20 +1005,20 @@ public class PickerServerGameTests {
 
 	/** /ak_shulker_picker reload：ファイルを読み直す。壊れたファイルなら既定値で動かし、失敗を返し、ファイルは上書きしない。 */
 	@GameTest
-	public void reloadCommand(GameTestHelper helper) throws IOException, CommandSyntaxException {
+	public void reloadCommand(GameTestHelper helper) throws IOException {
 		MinecraftServer server = helper.getLevel().getServer();
 		Path path = ModConfig.path();
 		boolean existed = Files.exists(path);
 		String original = existed ? Files.readString(path, StandardCharsets.UTF_8) : null;
 		try {
 			Files.writeString(path, "{\"enabled\": false, \"matchComponents\": true}", StandardCharsets.UTF_8);
-			int ok = server.getCommands().getDispatcher().execute(AkShulkerPicker.MOD_ID + " reload", server.createCommandSourceStack());
+			int ok = commandResult(server, AkShulkerPicker.MOD_ID + " reload");
 			helper.assertValueEqual(ok, 1, "reload の結果");
 			helper.assertTrue(!ModConfig.enabled() && ModConfig.matchComponents(), "reload で読み直されない");
 
 			String broken = "{ this is not json";
 			Files.writeString(path, broken, StandardCharsets.UTF_8);
-			int failed = server.getCommands().getDispatcher().execute(AkShulkerPicker.MOD_ID + " reload", server.createCommandSourceStack());
+			int failed = commandResult(server, AkShulkerPicker.MOD_ID + " reload");
 			helper.assertValueEqual(failed, 0, "壊れたファイルの reload の結果");
 			helper.assertTrue(ModConfig.enabled() == ModConfig.DEFAULT_ENABLED && ModConfig.matchComponents() == ModConfig.DEFAULT_MATCH_COMPONENTS,
 					"壊れたファイルで既定値に戻らない");

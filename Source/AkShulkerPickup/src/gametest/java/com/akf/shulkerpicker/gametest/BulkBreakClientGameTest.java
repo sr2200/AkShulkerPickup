@@ -392,6 +392,8 @@ public class BulkBreakClientGameTest implements FabricClientGameTest {
 		BlockPos base = player.blockPosition().above(60);
 		// 北を向いて立つ（yRot 180 = 北）
 		player.snapTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 180.0F, 0.0F);
+		// 向きは頭の向きで決まる。26.4 の仮のプレイヤーは頭の向きがばらばらなので、体と同じにそろえる
+		player.setYHeadRot(180.0F);
 		BlockPos origin = base.north(2);
 		BulkShape plane = BulkShape.rect(3, 3, 1);
 

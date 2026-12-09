@@ -271,15 +271,17 @@ public class BulkBreakSettingsScreen extends Screen {
 	// ---- 描画 ----
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(graphics, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		super.extractBackground(graphics);
 		graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + HEIGHT + 1, PANEL_BORDER);
 		graphics.fill(left, top, left + WIDTH, top + HEIGHT, PANEL_COLOR);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 		BulkShape shape = shape();
 		boolean area = shape.type().usesArea();
 

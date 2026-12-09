@@ -4,8 +4,9 @@ import com.akf.shulkerpicker.AkShulkerPicker;
 import com.akf.shulkerpicker.logic.PickerData;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -19,9 +20,9 @@ public record PickerFullProperty() implements ConditionalItemModelProperty {
 	public static final Identifier ID = Identifier.fromNamespaceAndPath(AkShulkerPicker.MOD_ID, "full");
 	public static final MapCodec<PickerFullProperty> MAP_CODEC = MapCodec.unit(new PickerFullProperty());
 
-	/** 条件を登録する。ID_MAPPER は Fabric API（transitive access widener）が公開している。 */
+	/** 条件を登録する（26.4 からクライアントのレジストリ。Fabric API が初期化の終わりまで開けている）。 */
 	public static void register() {
-		ConditionalItemModelProperties.ID_MAPPER.put(ID, MAP_CODEC);
+		Registry.register(BuiltInClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, ID, MAP_CODEC);
 	}
 
 	@Override

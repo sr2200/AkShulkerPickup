@@ -24,7 +24,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -253,7 +253,7 @@ public final class ItemListPanel {
 	}
 
 	private void scrollBy(int rows) {
-		scrollRow = Mth.clamp(scrollRow + rows, 0, maxScroll());
+		scrollRow = Math.clamp(scrollRow + rows, 0, maxScroll());
 	}
 
 	private boolean isDisabled(ItemStack stack) {
@@ -311,7 +311,7 @@ public final class ItemListPanel {
 	// ---- 描画 ----
 
 	public void extractBackground(GuiGraphicsExtractor graphics) {
-		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0.0F, 0.0F, WIDTH, HEIGHT, 256, 256);
+		graphics.blit(GuiPipeline.TEXTURED, TEXTURE, x, y, 0.0F, 0.0F, WIDTH, HEIGHT, 256, 256);
 	}
 
 	/** 文字と一覧のアイテム。ボタンと検索欄は画面がウィジェットとして描く。 */

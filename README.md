@@ -10,12 +10,12 @@
 
 | 種別 | 名称 | バージョン | 必須 |
 | --- | --- | --- | --- |
-| ゲーム | Minecraft (Java Edition) | 26.3 | 必須 |
+| ゲーム | Minecraft (Java Edition) | 26.4 | 必須 |
 | ローダー | Fabric Loader | 0.20.1 以上 | 必須 |
-| ライブラリ | Fabric API | 0.166.2+26.3 以上 | 必須 |
+| ライブラリ | Fabric API | 0.169.2+26.4 以上 | 必須 |
 | ランタイム | Java | 25 以上 | 必須 |
-| 連携 | Mod Menu | 21.0.1 | 任意 |
-| 連携 | YetAnotherConfigLib v3 (YACL) | 3.9.7+26.3-fabric | 任意 |
+| 連携 | Mod Menu | 22.0.0-beta.2 | 任意 |
+| 連携 | YetAnotherConfigLib v3 (YACL) | 3.9.11+26.4-fabric | 任意 |
 
 **サーバーとクライアントの両方に導入してください。**（独自のアイテムと画面を追加するため）
 
@@ -174,7 +174,7 @@ Mod Menu と YACL の両方を入れると、Mod Menu の一覧からゲーム�
 Java 25 が必要です。`Source/AkShulkerPickup/` で実行します。
 
 ```text
-build.bat                  # ビルドとテスト（版は上げない。開発中は 0.1.1-dev.3+26.3 のような版になる）
+build.bat                  # ビルドとテスト（版は上げない。開発中は 0.1.1-dev.3+26.4 のような版になる）
 release.bat minor          # 公開用のビルド（patch：直しだけ、minor：機能を足した、major：ワールドや設定の形が変わる）
 ./gradlew runClient        # クライアントを起動
 ./gradlew runServer        # 専用サーバーを起動

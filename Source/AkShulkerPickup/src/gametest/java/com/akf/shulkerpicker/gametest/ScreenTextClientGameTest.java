@@ -6,6 +6,7 @@ import com.akf.shulkerpicker.client.screen.ItemListPanel;
 import com.akf.shulkerpicker.client.screen.ItemListScreen;
 import com.akf.shulkerpicker.client.screen.PickerContentsScreen;
 import com.akf.shulkerpicker.client.screen.ShulkerPickerScreen;
+import com.akf.shulkerpicker.client.screen.TagSamples;
 import com.akf.shulkerpicker.logic.PickerData;
 import com.akf.shulkerpicker.logic.PickerFilter;
 import net.minecraft.tags.ItemTags;
@@ -26,7 +27,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.inventory.SlotGroup;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.component.DataComponents;
@@ -34,6 +38,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
@@ -197,6 +202,9 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 		pickFirst(context, true);
 		context.waitTicks(3);
 		checkTagSample(context, lang + "/item_list_tag_pick", 3, ItemTags.LOGS);
+		// 見本スロットのツールチップ：タグの見本はタグの ID、空のスロットは「アイテム一覧を開く」（設計書 4.6.2、4.6.5）
+		checkFilterTooltip(context, lang + "/filter_tooltip_tag", 3, TagSamples.tooltip(ItemTags.LOGS).get(0).getString());
+		checkFilterTooltip(context, lang + "/filter_tooltip_empty", 4, tr("button", "open_item_list").getString());
 		context.takeScreenshot(lang + "_10b_item_list_tag");
 		ModConfig.setItemListBeside(false);
 	}
@@ -385,6 +393,32 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 		}
 	}
 
+	/** 見本スロット index のツールチップの1行目が expected であること。 */
+	private void checkFilterTooltip(ClientGameTestContext context, String where, int index, String expected) {
+		String problem = context.computeOnClient(client -> {
+			if (!(client.gui.screen() instanceof ShulkerPickerScreen screen)) {
+				return "設定画面が開いていない";
+			}
+			Tooltip tooltip = screen.filterTooltip(index);
+			if (tooltip == null) {
+				return "見本スロット " + index + " にツールチップが無い";
+			}
+			List<FormattedCharSequence> lines = tooltip.toCharSequence(client);
+			StringBuilder first = new StringBuilder();
+			if (!lines.isEmpty()) {
+				lines.get(0).accept((i, style, codePoint) -> {
+					first.appendCodePoint(codePoint);
+					return true;
+				});
+			}
+			return first.toString().equals(expected) ? null
+					: "見本スロット " + index + " のツールチップが「" + expected + "」ではない（「" + first + "」）";
+		});
+		if (problem != null) {
+			problems.add(where + ": " + problem);
+		}
+	}
+
 	private void checkSwapButton(ClientGameTestContext context, String where, boolean on) {
 		checkButton(context, where, tr("button", "swap", tr("button", on ? "on" : "off")).getString());
 	}
@@ -519,7 +553,7 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 			int panelLeft = beside ? (screen.width - ShulkerPickerScreen.BESIDE_TOTAL_WIDTH) / 2 : (screen.width - ItemListPanel.WIDTH) / 2;
 			int panelTop = beside ? (screen.height - ShulkerPickerMenu.IMAGE_HEIGHT) / 2 : (screen.height - ItemListPanel.HEIGHT) / 2;
 			for (GuiEventListener child : screen.children()) {
-				if (!(child instanceof AbstractWidget w) || !panel.contains(w.getX(), w.getY())) {
+				if (!(child instanceof AbstractWidget w) || child instanceof SlotGroup || !panel.contains(w.getX(), w.getY())) {
 					continue;
 				}
 				String name = "一覧の「" + w.getMessage().getString() + "」";
@@ -536,6 +570,20 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 				if (((ShulkerPickerScreen) screen).getMenu().slots.isEmpty() || settingsLeft + ShulkerPickerMenu.IMAGE_WIDTH > screen.width) {
 					add.accept(where + ": 設定画面が画面からはみ出している");
 				}
+				// 26.4 ではスロットはウィジェット。設定画面を右へずらした後も、スロットが設定画面の上にあること
+				for (GuiEventListener child : screen.children()) {
+					if (!(child instanceof SlotGroup group)) {
+						continue;
+					}
+					for (SlotWidget w : group.children()) {
+						Slot slot = w.slot();
+						int x = settingsLeft + slot.x - 1;
+						int y = panelTop + slot.y - 1;
+						if (w.getX() != x || w.getY() != y) {
+							add.accept(where + ": スロット " + slot.index + " の位置がずれている（" + w.getX() + "," + w.getY() + " → " + x + "," + y + "）");
+						}
+					}
+				}
 			}
 			return found;
 		}));
@@ -546,8 +594,9 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 			Consumer<String> add, String where) {
 		int left = (screen.width - imageWidth) / 2;
 		int top = (screen.height - imageHeight) / 2;
+		// 26.4 からスロットのまとまり（SlotGroup）もウィジェットとして入るので、ボタンだけを見る
 		List<AbstractWidget> widgets = screen.children().stream()
-				.filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast).toList();
+				.filter(child -> child instanceof AbstractWidget && !(child instanceof SlotGroup)).map(AbstractWidget.class::cast).toList();
 		if (widgets.isEmpty()) {
 			add.accept(where + ": ボタンが無い");
 		}

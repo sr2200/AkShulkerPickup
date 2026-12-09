@@ -1,6 +1,6 @@
 # push とプルリクエストのたびに、ビルド・単体テスト・サーバーの GameTest を動かす。
 # Gradle プロジェクトは Source/AkShulkerPickup にあるので、そこで実行する。
-# 版は build.gradle が付ける（開発中は 0.1.1-dev.3+26.3 の形。コミット数を数えるので、履歴をすべて取る。設計書 7.6）。
+# 版は build.gradle が付ける（開発中は 0.1.1-dev.3+26.4 の形。コミット数を数えるので、履歴をすべて取る。設計書 7.6）。
 # クライアント GameTest は画面が要るので、ここでは動かさない（手元で ./gradlew runClientGameTest）。
 
 name: build

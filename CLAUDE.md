@@ -12,7 +12,7 @@ Ak Shulker Picker（Mod ID: `ak_shulker_picker`）の開発ガイド。仕様の
 
 ## 環境
 
-- Minecraft 26.3 / Fabric Loader 0.20.1 以上 / Fabric API 0.166.2+26.3 以上 / Java 25 / Gradle 9.8.2 / Loom 1.19-SNAPSHOT
+- Minecraft 26.4 / Fabric Loader 0.20.1 以上 / Fabric API 0.169.2+26.4 以上 / Java 25 / Gradle 9.8.2 / Loom 1.19-SNAPSHOT（0.1.0 は 26.3。2026-12-09 に 26.4 へ移した。設計書 決定 #73）
 - Loom は難読化なし版向け（プラグイン ID `net.fabricmc.fabric-loom`）。依存は `implementation` / `compileOnly` / `localRuntime` で書き、`modImplementation` などの `mod*` 系は使わない
 - 識別子は `Identifier`（`ResourceLocation` ではない）
 - Minecraft 26.x は難読化されていない。**名前は Mojang 公式名を使う**（Yarn の名前は使わない）。例：`ItemEntity`、`AbstractContainerMenu`、`DataComponents`、`InteractionResult`、`CreativeModeTab`
@@ -23,8 +23,8 @@ Ak Shulker Picker（Mod ID: `ak_shulker_picker`）の開発ガイド。仕様の
 `Source/AkShulkerPickup/` で実行する。
 
 ```text
-build.bat                # ビルドとテスト（版は上げない。開発中の版 0.1.1-dev.3+26.3 の形が自動で付く。./gradlew build と同じ）
-release.bat minor        # 公開用（patch / minor / major で版を上げ、CHANGES.md の「未リリース」を版と日付にし、-Prelease で jar と配布用の zip（build/distributions/AkShulkerPicker-<版>+26.3.zip：jar・LICENSE・src/dist/README.txt）、サムネイル、スクリーンショットを作る。遊ぶ人向けの説明を変えたら README.txt も直す。ユーザーに確認してから実行する）
+build.bat                # ビルドとテスト（版は上げない。開発中の版 0.1.1-dev.3+26.4 の形が自動で付く。./gradlew build と同じ）
+release.bat minor        # 公開用（patch / minor / major で版を上げ、CHANGES.md の「未リリース」を版と日付にし、-Prelease で jar と配布用の zip（build/distributions/AkShulkerPicker-<版>+26.4.zip：jar・LICENSE・src/dist/README.txt）、サムネイル、スクリーンショットを作る。遊ぶ人向けの説明を変えたら README.txt も直す。ユーザーに確認してから実行する）
 ./gradlew runClient      # クライアントを起動
 ./gradlew runServer      # 専用サーバーを起動
 ./gradlew runClientGameTest  # クライアント GameTest（画面の文字の確認。スクリーンショットは build/run/clientGameTest/screenshots）
@@ -35,7 +35,7 @@ pwsh tools/thumbnail/genthumb.ps1  # 投稿ページのサムネイル（Docs/re
 
 `shots.bat` は、クラフターズコロニーの投稿ページ（下書きは `Docs/release/post-draft.md`）用のスクリーンショット5枚（一括破壊・設定画面・ツールチップ・壊し方の設定画面・クワの収穫、1920×1080）を `Docs/release/Screenshot/auto/` に撮る（`runClientGameTestShots`、テストの `PostScreenshots`。平らな世界に坑道と麦畑を作って撮る。ほかのクライアント GameTest はこの時は何もしない。版は上げない。ゲームの窓が数分開くので操作しない）。手本は AK Trade Expansion の `shots.bat`。
 
-版の付け方は設計書 7.6（2026-12-04 に変えた。テンプレート `../_ModTemplate` と同じ）。版は `大.中.小+26.3`。`gradle.properties` の `version` は**最後に公開した版**で、変えるのは `release.bat` だけ（手で書きかえない）。小は直しだけ（`patch`）、中は機能を足した・変えた（`minor`）、大はワールドや設定の形が変わる（`major`）。開発中のビルドは自動で `<次の小の版>-dev.<コミット数>+26.3` になる。公開したら、コミットしてからタグ `v<版>`（例 `v0.2.0`）を付けて push する（ユーザーに確認してから）。
+版の付け方は設計書 7.6（2026-12-04 に変えた。テンプレート `../_ModTemplate` と同じ）。版は `大.中.小+26.4`。`gradle.properties` の `version` は**最後に公開した版**で、変えるのは `release.bat` だけ（手で書きかえない）。小は直しだけ（`patch`）、中は機能を足した・変えた（`minor`）、大はワールドや設定の形が変わる（`major`）。開発中のビルドは自動で `<次の小の版>-dev.<コミット数>+26.4` になる。公開したら、コミットしてからタグ `v<版>`（例 `v0.2.0`）を付けて push する（ユーザーに確認してから）。
 
 ## 実装ルール
 
@@ -49,6 +49,8 @@ pwsh tools/thumbnail/genthumb.ps1  # 投稿ページのサムネイル（Docs/re
 - アイテムの複製と消失を防ぐ。登録では、ブロックエンティティの中身を空にしてからブロックを消す。シュルカーやバンドルに入れられるのは未登録のピッカーだけにし、中身（バンドルの中も含む）に登録済みのピッカーがあるシュルカーは登録しない（設計書 5.3）。
 - `stored_shulker` の値はバニラの `ItemStackTemplate`（変更できない record）にする。`ItemStack` をそのままコンポーネントの値にしない。
 - 26.3 では `ClickType` が `ContainerInput` に改名されている。
+- 26.4 では入れ物の画面のスロットがウィジェット（`SlotWidget`）になった。スロットのツールチップは `updateSlotWidgets` と `SlotWidget.TooltipProvider` で出す。`super.init()` の後で `leftPos` / `topPos` を動かしたら `updateScreenPositions()` を呼ぶ。`Slot` は `Slot.Section` を渡して作る。画面や item model の条件は `BuiltInClientRegistries` に登録する（設計書 決定 #73）。
+- クライアント GameTest は OpenGL で動かす（`build.gradle` の `--graphicsBackend OPENGL`。26.4 の Vulkan ではウィンドウの大きさを変えると落ちることがある）。
 - GUI の配置を変えたら、`ShulkerPickerMenu` / `PickerContentsMenu` の定数と `tools/gen_gui_textures.py` の定数をそろえ、テクスチャを作り直す。画面の右上（他の Mod がボタンを置きやすい場所）にはボタンや表示を置かない（設計書 4.6）。
 - 表示する文字列はすべて翻訳キーにし、`en_us.json` と `ja_jp.json` の両方に追加する。キーはバニラと同じ形 `<種類>.ak_shulker_picker.<名前>`（例：`message.ak_shulker_picker.registered`）。種類の一覧は設計書 7.5。
 

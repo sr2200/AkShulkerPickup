@@ -1,6 +1,6 @@
 ==============================================================
  Ak Shulker Picker  バージョン @VERSION@
- Minecraft Java Edition 26.3 / Fabric
+ Minecraft Java Edition 26.4 / Fabric
 ==============================================================
 
 拾ったアイテムを、インベントリではなく登録したシュルカーボックスへ直接しまう Mod です。
@@ -17,16 +17,16 @@
 
 
 ■ 動作環境
- - Minecraft Java Edition 26.3
+ - Minecraft Java Edition 26.4
  - Fabric Loader 0.20.1 以上
- - Fabric API 0.166.2+26.3 以上（必須）
+ - Fabric API 0.169.2+26.4 以上（必須）
  - Java 25 以上（Minecraft のランチャーに含まれています）
  - Mod Menu と YetAnotherConfigLib（YACL）（任意。入れるとゲーム内の設定画面が使えます）
  - シングルプレイ・マルチプレイ（サーバーとクライアントの両方に入れてください）
 
 
 ■ 導入方法
- 1. Fabric Loader をインストールし、Minecraft 26.3 の Fabric の起動構成を作る
+ 1. Fabric Loader をインストールし、Minecraft 26.4 の Fabric の起動構成を作る
  2. Fabric API を mods フォルダに入れる
  3. この zip の中の ak_shulker_picker-@VERSION@.jar を mods フォルダに入れる
     （古いバージョンの jar（ak_shulker_picker-*.jar）が mods フォルダにあれば、先に消してください）

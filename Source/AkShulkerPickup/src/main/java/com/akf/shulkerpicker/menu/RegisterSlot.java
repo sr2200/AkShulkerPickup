@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 /** 登録スロット。共通ルールを通るシュルカーを 1 つだけ置ける（設計書 4.6.1）。 */
 public class RegisterSlot extends Slot {
 	public RegisterSlot(Container container, int slot, int x, int y) {
-		super(container, slot, x, y);
+		super(container, slot, x, y, Slot.Section.CONTAINER);
 	}
 
 	/** 空のときだけ置ける（入れ替えはしない。設計書 4.3）。 */

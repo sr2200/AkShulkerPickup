@@ -133,7 +133,7 @@ foreach ($t in $chips) {
 
 # --- footer: version / environment ---
 $foot = New-Object System.Drawing.Font $family, 26, ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
-$text = "Minecraft Java Edition 26.3  /  Fabric      v$Version"
+$text = "Minecraft Java Edition 26.4  /  Fabric      v$Version"
 $fw = $g.MeasureString($text, $foot).Width
 $g.FillRectangle((Brush '#000000' 160), 0, $H - 56, $W, 56)
 $g.DrawString($text, $foot, (Brush '#FFFFFF'), $W - $fw - 30, $H - 44)

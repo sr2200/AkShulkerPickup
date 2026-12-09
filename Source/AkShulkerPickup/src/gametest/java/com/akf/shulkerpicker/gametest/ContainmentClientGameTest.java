@@ -85,7 +85,7 @@ public class ContainmentClientGameTest implements FabricClientGameTest {
 
 		// B2：普通のスロットではこれまでどおり登録する
 		ItemStack pickerInChest = unregistered.copy();
-		Slot chestSlot = new Slot(new SimpleContainer(27), 0, 0, 0);
+		Slot chestSlot = new Slot(new SimpleContainer(27), 0, 0, 0, Slot.Section.CONTAINER);
 		chestSlot.set(pickerInChest);
 		ItemStack carried2 = new ItemStack(Items.SHULKER_BOX);
 		pickerInChest.getItem().overrideOtherStackedOnMe(pickerInChest, carried2, chestSlot,

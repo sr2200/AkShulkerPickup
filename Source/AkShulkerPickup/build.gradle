@@ -74,6 +74,11 @@ fabricApi {
 // ほかのクライアント GameTest はこの時は何もしない。毎回新しい世界で撮るよう、専用の run ディレクトリを先に空にする。
 loom {
 	runs {
+		// 26.4 の Vulkan では、テストでウィンドウの大きさを変えると VK_ERROR_DEVICE_LOST で落ちることがあるので、OpenGL で動かす
+		// （options.txt の preferredGraphicsBackend は起動時に戻されるので、起動引数で渡す）
+		named("clientGameTest") {
+			programArgs "--graphicsBackend", "OPENGL"
+		}
 		register("clientGameTestShots") {
 			inherit(getByName("clientGameTest"))
 			configName = "Client Game Test (download page screenshots)"

@@ -7,8 +7,8 @@ import net.minecraft.world.item.ItemStack;
 
 /** 画面を開くときに使ったピッカーのスロット。動かす、捨てる、入れ替える操作をすべて止める（設計書 4.6.4）。 */
 public class LockedSlot extends Slot {
-	public LockedSlot(Container container, int slot, int x, int y) {
-		super(container, slot, x, y);
+	public LockedSlot(Container container, int slot, int x, int y, Slot.Section section) {
+		super(container, slot, x, y, section);
 	}
 
 	@Override

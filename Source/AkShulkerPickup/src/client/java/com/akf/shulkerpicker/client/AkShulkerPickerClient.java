@@ -14,14 +14,22 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import com.akf.shulkerpicker.menu.PickerContentsMenu;
+import com.akf.shulkerpicker.menu.ShulkerPickerMenu;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /** クライアント側の登録（画面、パケットの受信、ツールチップ、item model の条件、一括破壊のキーと表示）。 */
 public class AkShulkerPickerClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
-		MenuScreens.register(ModMenus.SHULKER_PICKER, ShulkerPickerScreen::new);
-		MenuScreens.register(ModMenus.PICKER_CONTENTS, PickerContentsScreen::new);
+		// 26.4 から画面はクライアントのレジストリに入れる（Fabric API が初期化の終わりまで開けている）
+		Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(ModMenus.SHULKER_PICKER),
+				(MenuScreens.ScreenConstructor<ShulkerPickerMenu, ShulkerPickerScreen>) ShulkerPickerScreen::new);
+		Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(ModMenus.PICKER_CONTENTS),
+				(MenuScreens.ScreenConstructor<PickerContentsMenu, PickerContentsScreen>) PickerContentsScreen::new);
 
 		ClientPlayNetworking.registerGlobalReceiver(ServerConfigPayload.TYPE,
 				(payload, context) -> ClientServerConfig.set(payload));

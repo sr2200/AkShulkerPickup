@@ -2,7 +2,7 @@
 rem AK Shulker Picker: development build.
 rem   Runs "gradlew build": unit tests and the mod jar (build\libs). No distribution zip (use release.bat).
 rem   The version is not raised: build.gradle names a development build <next patch>-dev.<commits>+<Minecraft>
-rem   (e.g. 0.1.1-dev.3+26.3). gradle.properties changes only when publishing (release.bat).
+rem   (e.g. 0.1.1-dev.3+26.4). gradle.properties changes only when publishing (release.bat).
 rem   With "gametest": also runs the server game tests (no window).
 rem   Other arguments go to Gradle (e.g. build.bat --offline, build.bat gametest --offline)
 rem   "nobump" is accepted and ignored (the old way raised the version on every build).

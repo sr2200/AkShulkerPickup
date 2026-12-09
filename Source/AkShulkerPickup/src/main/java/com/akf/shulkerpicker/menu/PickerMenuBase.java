@@ -78,7 +78,8 @@ public abstract class PickerMenuBase extends AbstractContainerMenu {
 	}
 
 	private void addInventorySlot(int index, int x, int y) {
-		addSlot(index == data.slot() ? new LockedSlot(inventory, index, x, y) : new Slot(inventory, index, x, y));
+		Slot.Section section = index < 9 ? Slot.Section.HOTBAR : Slot.Section.INVENTORY;
+		addSlot(index == data.slot() ? new LockedSlot(inventory, index, x, y, section) : new Slot(inventory, index, x, y, section));
 	}
 
 	@Override

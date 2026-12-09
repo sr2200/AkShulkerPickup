@@ -9,7 +9,6 @@ import com.akf.shulkerpicker.client.ClientServerConfig;
 import com.akf.shulkerpicker.config.ModConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -58,7 +57,7 @@ public final class BulkBreakHud {
 				&& ModConfig.bulkBreakSneak().active(player.isShiftKeyDown());
 	}
 
-	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+	private static void extract(GuiGraphicsExtractor graphics) {
 		// F1 で HUD を隠しているときは、ホットバーと一緒にこの要素も呼ばれない
 		Minecraft minecraft = Minecraft.getInstance();
 		Component text = text(minecraft.player);

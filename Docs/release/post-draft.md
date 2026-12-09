@@ -17,7 +17,7 @@
 > - 【ソースコードのURL】：GitHub のリポジトリを公開するならその URL。非公開のままなら、その行を消して「ソースコードはご連絡ください」などにする
 > - 機能を足した時は「できること」を、版を上げた時は「更新履歴」の先頭を直す（`Docs/release/CHANGES-short.md` のその版の内容を1行にまとめて足す。詳しい内容は `CHANGES.md`）
 
-**タイトル案**：【Java版26.3/Fabric】Ak Shulker Picker ― 拾ったアイテムをシュルカーボックスへ直接しまう＋道具で一括破壊 MOD
+**タイトル案**：【Java版26.4/Fabric】Ak Shulker Picker ― 拾ったアイテムをシュルカーボックスへ直接しまう＋道具で一括破壊 MOD
 
 **カテゴリ**：Java版 ＞ MOD
 
@@ -79,15 +79,15 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| Minecraft | Java Edition 26.3 |
-| 前提 MOD | Fabric Loader 0.20.1 以上、**Fabric API** 0.166.2+26.3 以上（必須） |
+| Minecraft | Java Edition 26.4 |
+| 前提 MOD | Fabric Loader 0.20.1 以上、**Fabric API** 0.169.2+26.4 以上（必須） |
 | 任意 | **Mod Menu ＋ YetAnotherConfigLib（YACL）**：ゲーム内の設定画面 |
 | Java | 25 以上（Minecraft のランチャーに含まれています） |
 | マルチプレイ | 対応。サーバーとクライアントの両方に入れてください |
 
 ## 導入方法
 
-1. Fabric Loader をインストールし、Minecraft 26.3 の Fabric の起動構成を作ります
+1. Fabric Loader をインストールし、Minecraft 26.4 の Fabric の起動構成を作ります
 2. Fabric API を `mods` フォルダに入れます
 3. ダウンロードした zip を展開し、中の `ak_shulker_picker-0.1.0.jar` を `mods` フォルダに入れます（古いバージョンの jar があれば先に消してください）
 4. （任意）Mod Menu と YACL を `mods` フォルダに入れます

@@ -395,12 +395,13 @@ public class PostScreenshots implements FabricClientGameTest {
 	 */
 	private static void hoverAt(ClientGameTestContext context, double guiX, double guiY) {
 		double scale = context.computeOnClient(client -> (double) client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth());
-		context.getInput().setCursorPos(guiX * scale, guiY * scale);
+		// 26.4 には MouseHandler.xpos() が無いので、窓の座標は自分で覚えておいて合わせ直す
+		double[] raw = {guiX * scale, guiY * scale};
+		context.getInput().setCursorPos(raw[0], raw[1]);
 		context.waitTicks(1);
 		for (int i = 0; i < 3; i++) {
 			double[] now = context.computeOnClient(client -> new double[] {
 					client.mouseHandler.getScaledXPos(client.getWindow()), client.mouseHandler.getScaledYPos(client.getWindow()),
-					client.mouseHandler.xpos(), client.mouseHandler.ypos(),
 					(double) client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth(),
 					(double) client.getWindow().getScreenHeight() / client.getWindow().getGuiScaledHeight()});
 			double dx = guiX - now[0];
@@ -408,7 +409,9 @@ public class PostScreenshots implements FabricClientGameTest {
 			if (Math.abs(dx) < 1 && Math.abs(dy) < 1) {
 				return;
 			}
-			context.getInput().setCursorPos(now[2] + dx * now[4], now[3] + dy * now[5]);
+			raw[0] += dx * now[2];
+			raw[1] += dy * now[3];
+			context.getInput().setCursorPos(raw[0], raw[1]);
 			context.waitTicks(1);
 		}
 	}
