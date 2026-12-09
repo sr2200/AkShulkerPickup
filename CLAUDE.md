@@ -7,6 +7,7 @@ Ak Shulker Picker（Mod ID: `ak_shulker_picker`）の開発ガイド。仕様の
 | パス | 内容 |
 | --- | --- |
 | `Docs/` | 設計書 |
+| `Docs/wiki/` | GitHub Wiki（遊ぶ人向けの使い方）の原稿。Wiki は別のリポジトリ `AkShulkerPickup.wiki.git` で、ここを直したらそちらにコピーして push する（画像は `Docs/release/Screenshot/auto/` から `images/` へ） |
 | `Source/AkShulkerPickup/` | Mod の Gradle プロジェクト（fabric-example-mod の雛形。`src/main` と `src/client` に分かれている） |
 | `TODO.todo` | タスク管理（VSCode 拡張 Todo+ の形式） |
 
@@ -57,5 +58,5 @@ pwsh tools/thumbnail/genthumb.ps1  # 投稿ページのサムネイル（Docs/re
 ## 作業の進め方
 
 - タスクは `TODO.todo` で管理する。終わったものは `✔` にし、`@done(YY-MM-DD HH:mm)` を付ける。
-- **変更履歴**：0.1.0 より後に入れた、遊ぶ人に見える変更は `Docs/release/CHANGES.md` の「未リリース」に、遊ぶ人向けの言葉で書く（追加・変更・修正。設定を足したら設定名も書く。公開前の機能を直した時は、その機能の「追加」の説明を書き直す）。短い版 `Docs/release/CHANGES-short.md`（投稿ページの更新履歴用、1つの変更を1行）も合わせて直す。公開の時は `release.bat patch` / `minor` / `major` が、両方の「未リリース」の見出しをその版と日付に変え、新しい「未リリース」を上に作る。同時に投稿ページの下書き `Docs/release/post-draft.md` の「更新履歴」の先頭に、そのバージョンの `CHANGES-short.md` を1行にまとめて足し、機能を足した時は「できること」と zip の `src/dist/README.txt` も直す（手本は AK Trade Expansion の `docs/release/CHANGES.md`）
+- **変更履歴**：0.1.0 より後に入れた、遊ぶ人に見える変更は `Docs/release/CHANGES.md` の「未リリース」に、遊ぶ人向けの言葉で書く（追加・変更・修正。設定を足したら設定名も書く。公開前の機能を直した時は、その機能の「追加」の説明を書き直す）。短い版 `Docs/release/CHANGES-short.md`（投稿ページの更新履歴用、1つの変更を1行）も合わせて直す。公開の時は `release.bat patch` / `minor` / `major` が、両方の「未リリース」の見出しをその版と日付に変え、新しい「未リリース」を上に作る。同時に投稿ページの下書き `Docs/release/post-draft.md` の「更新履歴」の先頭に、そのバージョンの `CHANGES-short.md` を1行にまとめて足し、機能を足した時は「できること」と zip の `src/dist/README.txt`、Wiki の原稿 `Docs/wiki/` も直す（手本は AK Trade Expansion の `docs/release/CHANGES.md`）
 - 仕様で迷ったら設計書 11章「未決事項・確認事項」を見る。そこに無ければユーザーに確認する。
