@@ -12,7 +12,7 @@
 >   - `harvest.png`：麦畑でクワの一括収穫（5×5）の枠
 > - サムネイル：`Docs/release/thumbnail.png`（1280×720、版の番号入り）。リリースビルドの後に `Source/AkShulkerPickup` で `pwsh tools/thumbnail/genthumb.ps1` を実行して作り直す
 > - 撮った絵は平らな世界に作った場面です。見栄えのよい写真を手で撮った時は差し替えてください（手で撮ったものは `Docs/release/Screenshot/` に置く）
-> - 版：`./gradlew build -Prelease` で作った版（今は 0.0.26。リリースビルドで 0.1.0 になる。下の本文は 0.1.0 で書いてある）。配る zip は `Source/AkShulkerPickup/build/distributions/AkShulkerPicker-0.1.0.zip`（jar・LICENSE・README.txt。`./gradlew build -Prelease releaseZip` で作る）。【日付】は公開する日
+> - 版：`release.bat patch` / `minor` / `major` で作った版（今は 0.2.0。下の本文は 0.2.0 で書いてある）。配る zip は `Source/AkShulkerPickup/build/distributions/AkShulkerPicker-0.2.0+26.4.zip`（jar・LICENSE・README.txt）
 > - `bulk_break.png`（HUD をホットバーの上に移した）と `settings.png`（ボタンの3行目）は、公開前に `shots.bat` で撮り直す（TODO.todo）
 > - 【ソースコードのURL】：GitHub のリポジトリを公開するならその URL。非公開のままなら、その行を消して「ソースコードはご連絡ください」などにする
 > - 機能を足した時は「できること」を、版を上げた時は「更新履歴」の先頭を直す（`Docs/release/CHANGES-short.md` のその版の内容を1行にまとめて足す。詳しい内容は `CHANGES.md`）
@@ -21,7 +21,7 @@
 
 **カテゴリ**：Java版 ＞ MOD
 
-**配布ファイル**：`AkShulkerPicker-0.1.0.zip`（`Source/AkShulkerPickup/build/distributions` にできるもの）
+**配布ファイル**：`AkShulkerPicker-0.2.0+26.4.zip`（`Source/AkShulkerPickup/build/distributions` にできるもの）
 
 ---
 
@@ -70,7 +70,7 @@
 ### クワでまとめて収穫
 
 - 育ちきった作物（小麦・ニンジン・ジャガイモ・ビートルート・ネザーウォート・カカオ）をクワで壊すと、まわりの育ちきった作物もまとめて収穫し、**植え直します**。育ち途中の作物は残します
-- 葉もクワでまとめて壊せます
+- 葉と苔（苔ブロック・苔のカーペット。薄灰色の苔も）もクワでまとめて壊せます。骨粉で増やした苔の回収に便利です
 - ハサミなら、葉（葉のブロックのまま）・羊毛・ツタ・クモの巣をまとめて切れます
 
 ![麦畑でクワの一括収穫（5×5）](Screenshot/auto/harvest.png)
@@ -89,7 +89,7 @@
 
 1. Fabric Loader をインストールし、Minecraft 26.4 の Fabric の起動構成を作ります
 2. Fabric API を `mods` フォルダに入れます
-3. ダウンロードした zip を展開し、中の `ak_shulker_picker-0.1.0.jar` を `mods` フォルダに入れます（古いバージョンの jar があれば先に消してください）
+3. ダウンロードした zip を展開し、中の `ak_shulker_picker-0.2.0+26.4.jar` を `mods` フォルダに入れます（古いバージョンの jar があれば先に消してください）
 4. （任意）Mod Menu と YACL を `mods` フォルダに入れます
 5. Fabric の起動構成で Minecraft を起動します
 
@@ -156,4 +156,5 @@
 
 ## 更新履歴
 
-- 0.1.0（【日付】）：初公開
+- 0.2.0（2026-12-12）：Minecraft 26.4 に対応（26.3 では動かない）／クワで苔をまとめて壊せるように（骨粉で増やした苔の回収に）
+- 0.1.0（2026-12-04）：初公開
