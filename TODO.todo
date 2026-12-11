@@ -9,8 +9,10 @@ Ak Shulker Picker:
     ☐ Mod Menu の 26.4 向け正式版（22.0.0）が出たら上げる（2026-12-12 は rc.1 まで）
     ✔ shots.bat（投稿ページのスクリーンショット）が 26.4 で撮れるか確かめる（release.bat minor で5枚撮れた） @done(26-12-12 07:40)
     ✔ release.bat minor で 0.2.0+26.4 を作る（jar・zip・サムネイル・スクリーンショット。release.bat のサムネイルのパスで \t がタブになっていたのを直した） @done(26-12-12 07:40)
-    ☐ main に入れて、タグ v0.2.0 を付けて push する（ユーザーに確認してから）
-    ☐ 0.2.0 を投稿ページに出す（post-draft.md、zip、5枚、サムネイル）。Wiki の原稿 Docs/wiki/ を Wiki のリポジトリにコピーして push する
+    ✔ main に入れて、タグ v0.2.0 を付けて push する @done(26-12-12 07:38)
+    ✔ GitHub Releases に v0.2.0 を作って zip を付ける（v0.1.0 と違い、プレリリースにはしていない） @done(26-12-12 07:50)
+    ✔ Wiki の原稿 Docs/wiki/ と画像5枚を Wiki のリポジトリにコピーして push する @done(26-12-12 07:50)
+    ☐ 0.2.0 を投稿ページに出す（post-draft.md、zip、5枚、サムネイル）
 
   版の付け方（26-12-04 にテンプレート ../_ModTemplate と同じにした。設計書 7.6・決定 #71）:
     ✔ 版を 大.中.小+26.3 にし、公開の時だけ release.bat patch / minor / major で上げる。開発中は 0.1.1-dev.3+26.3 の形を自動で付ける。version.properties はやめた @done(26-12-04 15:00)
