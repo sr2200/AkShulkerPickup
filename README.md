@@ -14,8 +14,8 @@
 | ローダー | Fabric Loader | 0.20.1 以上 | 必須 |
 | ライブラリ | Fabric API | 0.169.2+26.4 以上 | 必須 |
 | ランタイム | Java | 25 以上 | 必須 |
-| 連携 | Mod Menu | 22.0.0-beta.2 | 任意 |
-| 連携 | YetAnotherConfigLib v3 (YACL) | 3.9.11+26.4-fabric | 任意 |
+| 連携 | Mod Menu | 22.0.0-rc.1 | 任意 |
+| 連携 | YetAnotherConfigLib v3 (YACL) | 3.9.12+26.4-fabric | 任意 |
 
 **サーバーとクライアントの両方に導入してください。**（独自のアイテムと画面を追加するため）
 
