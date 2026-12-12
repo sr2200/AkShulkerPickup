@@ -36,7 +36,11 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import com.akf.shulkerpicker.registry.ModItems;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import com.akf.shulkerpicker.menu.PickerMenuData;
 import com.akf.shulkerpicker.menu.PickerMenus;
 import java.util.concurrent.atomic.AtomicReference;
@@ -613,6 +617,79 @@ public class PickerServerGameTests {
 		helper.assertValueEqual(wheat, 8, "収穫した小麦");
 		helper.assertValueEqual(hoe.getDamageValue(), 0, "クワの耐久値の減り（作物の硬さは 0）");
 		helper.succeed();
+	}
+
+	/**
+	 * 幸運 III のツルハシで 5×5 のダイヤモンド鉱石を一括破壊すると、一緒に壊したブロックにも幸運が効く（4.11.5）。
+	 * 幸運が無ければ1つに1個なので、起点だけに効いても最大で 4 + 24 = 28 個。それより多ければ、一緒に壊した分にも効いている
+	 * （幸運 III で 25 個とも1個ずつになる確率は 0.4^25 で、事実上落ちない）。
+	 */
+	@GameTest
+	public void bulkBreakAppliesFortune(GameTestHelper helper) {
+		ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+		pickaxe.enchant(enchantment(helper, Enchantments.FORTUNE), 3);
+		int diamonds = bulkBreakWall(helper, pickaxe, Blocks.DIAMOND_ORE.defaultBlockState(), 5).getOrDefault(Items.DIAMOND, 0);
+		helper.assertTrue(diamonds > 28, "幸運 III で 25 個壊したダイヤモンドが " + diamonds + " 個（29 個以上のはず）");
+		helper.succeed();
+	}
+
+	/** シルクタッチのツルハシで 3×3 の石を一括破壊すると、9 個とも丸石ではなく石が落ちる（4.11.5）。 */
+	@GameTest
+	public void bulkBreakAppliesSilkTouch(GameTestHelper helper) {
+		ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+		pickaxe.enchant(enchantment(helper, Enchantments.SILK_TOUCH), 1);
+		Map<Item, Integer> drops = bulkBreakWall(helper, pickaxe, Blocks.STONE.defaultBlockState(), 3);
+		helper.assertValueEqual(drops.getOrDefault(Items.STONE, 0), 9, "落ちた石");
+		helper.assertValueEqual(drops.getOrDefault(Items.COBBLESTONE, 0), 0, "落ちた丸石");
+		helper.succeed();
+	}
+
+	private static Holder<Enchantment> enchantment(GameTestHelper helper, ResourceKey<Enchantment> key) {
+		return helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(key);
+	}
+
+	/**
+	 * 北を向いたサバイバルのプレイヤーの前に size×size の壁を作り、その道具で真ん中を一括破壊する。落ちたアイテムを種類ごとに数えて返す。
+	 * ドロップは壊した場所に落とす（bulkBreakGatherDrops を既定のオフにする）。
+	 */
+	private static Map<Item, Integer> bulkBreakWall(GameTestHelper helper, ItemStack tool, BlockState wall, int size) {
+		boolean original = ModConfig.bulkBreakGatherDrops();
+		ModConfig.setBulkBreakGatherDrops(ModConfig.DEFAULT_BULK_BREAK_GATHER_DROPS);
+		try {
+			ServerLevel level = helper.getLevel();
+			ServerPlayer player = player(helper);
+			player.setGameMode(GameType.SURVIVAL);
+			BlockPos stand = helper.absolutePos(new BlockPos(3, 1, 5));
+			player.snapTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180.0F, 0.0F);
+			// 向きは頭の向きで決まる。26.4 の仮のプレイヤーは頭の向きがばらばらなので、体と同じにそろえる
+			player.setYHeadRot(180.0F);
+			int half = size / 2;
+			BlockPos origin = stand.north(4).above(half);
+			for (int dx = -half; dx <= half; dx++) {
+				for (int dy = -half; dy <= half; dy++) {
+					level.setBlockAndUpdate(origin.offset(dx, dy, 0), wall);
+				}
+			}
+			player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+			givePicker(player);
+			BulkShape plane = BulkShape.rect(size, size, 1);
+			BulkBreakState.set(player, new BulkBreakMode(true, SneakMode.PAUSE, plane, plane, plane, plane, plane));
+			player.gameMode.destroyBlock(origin);
+			BulkBreakState.remove(player);
+			for (int dx = -half; dx <= half; dx++) {
+				for (int dy = -half; dy <= half; dy++) {
+					BlockPos pos = origin.offset(dx, dy, 0);
+					helper.assertTrue(level.getBlockState(pos).isAir(), pos + " が壊れていない: " + level.getBlockState(pos));
+				}
+			}
+			Map<Item, Integer> drops = new HashMap<>();
+			for (ItemEntity entity : level.getEntitiesOfClass(ItemEntity.class, new AABB(origin).inflate(size + 3.0))) {
+				drops.merge(entity.getItem().getItem(), entity.getItem().getCount(), Integer::sum);
+			}
+			return drops;
+		} finally {
+			ModConfig.setBulkBreakGatherDrops(original);
+		}
 	}
 
 	/** ハサミのつながりで、つながった白い羊毛をまとめて壊し、羊毛が落ちる。となりの赤い羊毛と石は残る（決定 #67）。 */
