@@ -319,10 +319,13 @@ public class ScreenTextClientGameTest implements FabricClientGameTest {
 						ShulkerPickerScreen.EXCLUDE_BUTTON_WIDTH - BUTTON_PADDING);
 				fits(font, add, where, "中身に合わせるボタン", tr("button", "match_contents", tr("button", state)),
 						ShulkerPickerScreen.MATCH_CONTENTS_BUTTON_WIDTH - BUTTON_PADDING);
+				fits(font, add, where, "補充ボタン", tr("button", "refill", tr("button", state)),
+						ShulkerPickerScreen.REFILL_BUTTON_WIDTH - BUTTON_PADDING);
 			}
 			fits(font, add, where, "入れ替えボタンの説明", tr("button", "swap.tooltip"), Integer.MAX_VALUE);
 			fits(font, add, where, "除外ボタンの説明", tr("button", "exclude.tooltip"), Integer.MAX_VALUE);
 			fits(font, add, where, "中身に合わせるボタンの説明", tr("button", "match_contents.tooltip"), Integer.MAX_VALUE);
+			fits(font, add, where, "補充ボタンの説明", tr("button", "refill.tooltip"), Integer.MAX_VALUE);
 			checkWidgets(client, screen, ShulkerPickerMenu.IMAGE_WIDTH, ShulkerPickerMenu.IMAGE_HEIGHT, add, where);
 			return found;
 		}));

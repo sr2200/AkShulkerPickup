@@ -51,6 +51,10 @@ public final class PickerTooltip {
 		} else {
 			out.add(tr("active").withStyle(ChatFormatting.GREEN));
 		}
+		// 補充は自動収納の一時停止とは別に動くので、別の行で出す（設計書 4.1、4.12）
+		if (PickerData.refillsHotbar(stack)) {
+			out.add(tr("refill").withStyle(ChatFormatting.GREEN));
+		}
 
 		// フィルター
 		if (showDetails) {

@@ -122,6 +122,19 @@ public final class PickerData {
 		}
 	}
 
+	/** ホットバーへの補充をするか（設計書 4.12、決定 #74）。 */
+	public static boolean refillsHotbar(ItemStack picker) {
+		return picker.has(ModDataComponents.REFILL_HOTBAR);
+	}
+
+	public static void setRefillsHotbar(ItemStack picker, boolean refill) {
+		if (refill) {
+			picker.set(ModDataComponents.REFILL_HOTBAR, Unit.INSTANCE);
+		} else {
+			picker.remove(ModDataComponents.REFILL_HOTBAR);
+		}
+	}
+
 	// ---- 一時停止 ----
 
 	public static boolean isPaused(ItemStack picker) {
