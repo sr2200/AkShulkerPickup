@@ -60,3 +60,18 @@ pwsh tools/thumbnail/genthumb.ps1  # 投稿ページのサムネイル（Docs/re
 - タスクは `TODO.todo` で管理する。終わったものは `✔` にし、`@done(YY-MM-DD HH:mm)` を付ける。
 - **変更履歴**：0.1.0 より後に入れた、遊ぶ人に見える変更は `Docs/release/CHANGES.md` の「未リリース」に、遊ぶ人向けの言葉で書く（追加・変更・修正。設定を足したら設定名も書く。公開前の機能を直した時は、その機能の「追加」の説明を書き直す）。短い版 `Docs/release/CHANGES-short.md`（投稿ページの更新履歴用、1つの変更を1行）も合わせて直す。公開の時は `release.bat patch` / `minor` / `major` が、両方の「未リリース」の見出しをその版と日付に変え、新しい「未リリース」を上に作る。同時に投稿ページの下書き `Docs/release/post-draft.md` の「更新履歴」の先頭に、そのバージョンの `CHANGES-short.md` を1行にまとめて足し、機能を足した時は「できること」と zip の `src/dist/README.txt`、Wiki の原稿 `Docs/wiki/` も直す（手本は AK Trade Expansion の `docs/release/CHANGES.md`）
 - 仕様で迷ったら設計書 11章「未決事項・確認事項」を見る。そこに無ければユーザーに確認する。
+
+## 作業の流れ（ブランチと PR）
+
+2026-12-12 に決めた（AK Evolving Blueprints と同じ）。
+
+| 場面 | すること |
+| --- | --- |
+| 小さな直し（文書・1か所の直し） | `main` に直接コミットしてよい（push はユーザーに確かめてから） |
+| 機能の追加・大きな直し | 始める前に `main` からブランチ（例：`feature/bulk-break`・`fix/crash-on-join`）を作り、そこにコミットする（`main` には直接コミットしない）。できたら push して PR にし、GitHub Actions の `build.yml` が ✔ になってからマージする。PR の本文は日本語で、変えたことと確かめたこと（ビルド・テスト）を書く |
+| Issue を直す | コミットか PR の本文に `Closes #<番号>` と書く（マージした時に Issue が閉じる） |
+
+- 作業を始める時は今のブランチを確かめる（`git branch --show-current`）。続きの作業は、`TODO.todo` やブランチ名を見て、そのブランチで行う
+- ブランチの push・PR を作ること・PR のマージ・ブランチの削除・Issue を閉じることは、ユーザーに言われた時だけ行う
+- 公開（`release.bat`・タグ `v<版>`）は、PR をマージした後の `main` で行う
+- Claude Code の `/ship`（コミット・push・PR 作り・CI の見張り）を使ってもよい。ユーザーが打った時だけ動く
