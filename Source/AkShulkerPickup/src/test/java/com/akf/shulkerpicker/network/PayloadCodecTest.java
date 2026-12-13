@@ -9,6 +9,8 @@ import com.akf.shulkerpicker.bulkbreak.SneakMode;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import java.util.List;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -26,9 +28,10 @@ class PayloadCodecTest {
 	@Test
 	void serverConfigRoundTrip() {
 		for (ServerConfigPayload payload : new ServerConfigPayload[] {
-				new ServerConfigPayload(true, false, true, true, 64, 1.5),
-				new ServerConfigPayload(false, true, false, false, 729, 0.0),
-				new ServerConfigPayload(true, true, true, false, 1, 100.0)}) {
+				new ServerConfigPayload(true, false, true, true, 64, 1.5, List.of()),
+				new ServerConfigPayload(false, true, false, false, 729, 0.0,
+						List.of(Identifier.parse("minecraft:oak_planks"), Identifier.parse("other_mod:board"))),
+				new ServerConfigPayload(true, true, true, false, 1, 100.0, List.of(Identifier.parse("minecraft:stone_bricks")))}) {
 			RegistryFriendlyByteBuf buf = buffer();
 			ServerConfigPayload.STREAM_CODEC.encode(buf, payload);
 			assertEquals(payload, ServerConfigPayload.STREAM_CODEC.decode(buf));

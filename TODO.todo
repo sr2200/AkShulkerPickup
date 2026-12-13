@@ -22,6 +22,13 @@ Ak Shulker Picker:
     ☐ 公開の時：投稿の下書きの「できること」、zip の src/dist/README.txt、Wiki の原稿 Docs/wiki/（シュルカーピッカー・設定のボタンの表）に補充を足す。shots.bat で settings.png を撮り直す（3行目のボタンが2つになった）
     ☐ 案：壊れた道具を同じ種類の道具に持ち替える（決定 #74 では入れなかった）
 
+  一括破壊で加工品を壊さない（2026-12-13。設計書 決定 #75、ブランチ feature/bulk-break-processed）:
+    ✔ 加工品のブロックタグ bulk_break_processed（板材・ハーフ・階段・壁・ドア・トラップドア・フェンス・レンガ・磨いた石・コンクリート・貯蔵ブロックなど）を作り、起点でも一緒に壊す側でも一括破壊しない。サーバー設定 bulkBreakProcessedAllowed（ブロックかアイテムの ID の一覧）に書いたものだけ一括破壊する。ServerConfigPayload で枠にも反映。YACL の一覧で編集（設計書・README・Wiki 原稿・変更履歴・単体テスト・サーバー GameTest processedBlocksAreSkipped） @done(26-12-13 16:50)
+    ☐ 手動：runClient で確かめる（斧で板材の家の壁・トラップドアが1つずつ壊れる、枠が出ない、YACL の「一括破壊する加工品」に minecraft:oak_planks を足すと一括で壊せる、マルチプレイで枠とサーバーの結果が合う）
+    ☐ 加工品のタグの中身をユーザーに見てもらう（貯蔵ブロック・レール・ランタン・銅のブロックを入れた。丸石・安山岩・砂岩・テラコッタは入れていない）
+    ☐ PR にしてマージする（ユーザーに言われてから）
+    ☐ 公開の時：Wiki の原稿（一括破壊・設定）を Wiki のリポジトリにコピーして push する
+
   版の付け方（26-12-04 にテンプレート ../_ModTemplate と同じにした。設計書 7.6・決定 #71）:
     ✔ 版を 大.中.小+26.3 にし、公開の時だけ release.bat patch / minor / major で上げる。開発中は 0.1.1-dev.3+26.3 の形を自動で付ける。version.properties はやめた @done(26-12-04 15:00)
 

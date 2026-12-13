@@ -6,6 +6,7 @@ import com.akf.shulkerpicker.bulkbreak.SneakMode;
 import com.akf.shulkerpicker.bulkbreak.ToolKind;
 import com.akf.shulkerpicker.bulkbreak.ToolShapes;
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -16,11 +17,16 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.Identifier;
 
 /**
  * Mod 設定（設計書 5.4）。Gson だけで読み書きし、YACL には依存しない。
@@ -43,6 +49,8 @@ public final class ModConfig {
 	public static final double DEFAULT_BULK_BREAK_HARDNESS_MARGIN = 3.0;
 	public static final SneakMode DEFAULT_BULK_BREAK_SNEAK = SneakMode.PAUSE;
 	public static final boolean DEFAULT_BULK_BREAK_PREVIEW = true;
+	/** 一括破壊してよい加工品（決定 #75）。既定は空（加工品はすべて一括破壊しない）。 */
+	public static final List<String> DEFAULT_BULK_BREAK_PROCESSED_ALLOWED = List.of();
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -58,6 +66,7 @@ public final class ModConfig {
 	private static volatile int bulkBreakMaxBlocks = DEFAULT_BULK_BREAK_MAX_BLOCKS;
 	private static volatile boolean bulkBreakGatherDrops = DEFAULT_BULK_BREAK_GATHER_DROPS;
 	private static volatile double bulkBreakHardnessMargin = DEFAULT_BULK_BREAK_HARDNESS_MARGIN;
+	private static volatile Set<Identifier> bulkBreakProcessedAllowed = Set.of();
 	// 一括破壊のクライアント側の値
 	private static volatile SneakMode bulkBreakSneak = DEFAULT_BULK_BREAK_SNEAK;
 	private static volatile boolean bulkBreakPreview = DEFAULT_BULK_BREAK_PREVIEW;
@@ -160,6 +169,37 @@ public final class ModConfig {
 		bulkBreakHardnessMargin = BulkBreakRules.clampHardnessMargin(value);
 	}
 
+	/** 一括破壊してよい加工品（ブロックかアイテムの ID。設計書 4.11.3、決定 #75）。変更できない集合。 */
+	public static Set<Identifier> bulkBreakProcessedAllowed() {
+		return bulkBreakProcessedAllowed;
+	}
+
+	/** YACL の一覧で編集するための文字列（ID の順）。 */
+	public static List<String> bulkBreakProcessedAllowedStrings() {
+		return bulkBreakProcessedAllowed.stream().map(Identifier::toString).toList();
+	}
+
+	/** 文字列から ID にする。名前空間が無ければ minecraft。空の行や ID にできない文字列は捨てる（ログに警告）。 */
+	public static void setBulkBreakProcessedAllowed(Collection<String> values) {
+		bulkBreakProcessedAllowed = parseIds(values);
+	}
+
+	static Set<Identifier> parseIds(Collection<String> values) {
+		Set<Identifier> ids = new LinkedHashSet<>();
+		for (String value : values) {
+			if (value == null || value.isBlank()) {
+				continue;
+			}
+			Identifier id = Identifier.tryParse(value.trim().toLowerCase(Locale.ROOT));
+			if (id == null) {
+				AkShulkerPicker.LOGGER.warn("Config bulkBreakProcessedAllowed: '{}' is not a valid ID; ignored.", value);
+				continue;
+			}
+			ids.add(id);
+		}
+		return Collections.unmodifiableSet(ids);
+	}
+
 	public static SneakMode bulkBreakSneak() {
 		return bulkBreakSneak;
 	}
@@ -242,6 +282,7 @@ public final class ModConfig {
 			bulkBreakGatherDrops = readBoolean(json, "bulkBreakGatherDrops", DEFAULT_BULK_BREAK_GATHER_DROPS);
 			bulkBreakHardnessMargin = BulkBreakRules.clampHardnessMargin(
 					readNumber(json, "bulkBreakHardnessMargin", DEFAULT_BULK_BREAK_HARDNESS_MARGIN));
+			bulkBreakProcessedAllowed = parseIds(readStrings(json, "bulkBreakProcessedAllowed"));
 			bulkBreakSneak = readSneak(json);
 			bulkBreakPreview = readBoolean(json, "bulkBreakPreview", DEFAULT_BULK_BREAK_PREVIEW);
 			List<String> warnings = new ArrayList<>();
@@ -284,6 +325,27 @@ public final class ModConfig {
 		return fallback;
 	}
 
+	/** 文字列の配列。キーが無ければ空。配列でなければ警告を出して空。文字列でない要素は捨てる。 */
+	private static List<String> readStrings(JsonObject json, String key) {
+		JsonElement element = json.get(key);
+		if (element == null) {
+			return List.of();
+		}
+		if (!(element instanceof JsonArray array)) {
+			AkShulkerPicker.LOGGER.warn("Config key '{}' is not an array of strings; using an empty list.", key);
+			return List.of();
+		}
+		List<String> values = new ArrayList<>();
+		for (JsonElement item : array) {
+			if (item instanceof JsonPrimitive primitive && primitive.isString()) {
+				values.add(primitive.getAsString());
+			} else {
+				AkShulkerPicker.LOGGER.warn("Config key '{}': {} is not a string; ignored.", key, item);
+			}
+		}
+		return values;
+	}
+
 	private static SneakMode readSneak(JsonObject json) {
 		JsonElement element = json.get("bulkBreakSneak");
 		if (element == null) {
@@ -310,6 +372,7 @@ public final class ModConfig {
 		bulkBreakMaxBlocks = DEFAULT_BULK_BREAK_MAX_BLOCKS;
 		bulkBreakGatherDrops = DEFAULT_BULK_BREAK_GATHER_DROPS;
 		bulkBreakHardnessMargin = DEFAULT_BULK_BREAK_HARDNESS_MARGIN;
+		bulkBreakProcessedAllowed = Set.of();
 		bulkBreakSneak = DEFAULT_BULK_BREAK_SNEAK;
 		bulkBreakPreview = DEFAULT_BULK_BREAK_PREVIEW;
 		resetToolShapes();
@@ -332,6 +395,9 @@ public final class ModConfig {
 		json.addProperty("bulkBreakMaxBlocks", bulkBreakMaxBlocks);
 		json.addProperty("bulkBreakGatherDrops", bulkBreakGatherDrops);
 		json.addProperty("bulkBreakHardnessMargin", bulkBreakHardnessMargin);
+		JsonArray allowed = new JsonArray();
+		bulkBreakProcessedAllowedStrings().forEach(allowed::add);
+		json.add("bulkBreakProcessedAllowed", allowed);
 		json.addProperty("bulkBreakSneak", bulkBreakSneak.id());
 		json.addProperty("bulkBreakPreview", bulkBreakPreview);
 		for (ToolKind kind : ToolKind.values()) {

@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -107,6 +108,8 @@ class ModConfigTest {
 		assertEquals(3.0, ModConfig.bulkBreakHardnessMargin());
 		assertEquals(SneakMode.PAUSE, ModConfig.bulkBreakSneak());
 		assertTrue(ModConfig.bulkBreakPreview());
+		// 加工品はどれも一括破壊しない（決定 #75）
+		assertTrue(ModConfig.bulkBreakProcessedAllowed().isEmpty());
 		assertEquals(ToolShapes.defaults(ToolKind.PICKAXE), ModConfig.toolShapes(ToolKind.PICKAXE));
 		// ツルハシの既定は 3×3×1 → 3×3×3 → 5×5×5 → つながり、シャベルは1層（決定 #52）
 		assertEquals(List.of(BulkShape.rect(3, 3, 1), BulkShape.rect(3, 3, 3), BulkShape.rect(5, 5, 5), BulkShape.connected()),
@@ -120,6 +123,27 @@ class ModConfigTest {
 		assertEquals(List.of(BulkShape.connected(), BulkShape.rect(3, 3, 1), BulkShape.rect(5, 5, 5)),
 				ModConfig.toolShapes(ToolKind.SHEARS).shapes());
 		assertEquals("bulkBreakShears", ModConfig.toolKey(ToolKind.SHEARS));
+	}
+
+	/** 一括破壊してよい加工品（決定 #75）。名前空間を省くと minecraft、大文字は小文字にし、空と ID でないものと重なりは捨てる。 */
+	@Test
+	void bulkBreakProcessedAllowed() throws IOException {
+		Path file = dir.resolve(ModConfig.FILE_NAME);
+		Files.writeString(file, "{\"bulkBreakProcessedAllowed\": [\"oak_planks\", \"Minecraft:Stone_Bricks\", \"\", \"bad id!\", 3, "
+				+ "\"minecraft:oak_planks\", \"other_mod:board\"]}", StandardCharsets.UTF_8);
+		assertEquals(ModConfig.LoadResult.LOADED, ModConfig.load(file));
+		assertEquals(List.of("minecraft:oak_planks", "minecraft:stone_bricks", "other_mod:board"), ModConfig.bulkBreakProcessedAllowedStrings());
+		assertTrue(ModConfig.bulkBreakProcessedAllowed().contains(Identifier.parse("minecraft:stone_bricks")));
+
+		ModConfig.save(file);
+		ModConfig.setBulkBreakProcessedAllowed(List.of());
+		assertEquals(ModConfig.LoadResult.LOADED, ModConfig.load(file));
+		assertEquals(List.of("minecraft:oak_planks", "minecraft:stone_bricks", "other_mod:board"), ModConfig.bulkBreakProcessedAllowedStrings());
+
+		// 配列でなければ空
+		Files.writeString(file, "{\"bulkBreakProcessedAllowed\": \"minecraft:oak_planks\"}", StandardCharsets.UTF_8);
+		assertEquals(ModConfig.LoadResult.LOADED, ModConfig.load(file));
+		assertTrue(ModConfig.bulkBreakProcessedAllowed().isEmpty());
 	}
 
 	@Test

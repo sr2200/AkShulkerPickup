@@ -4,10 +4,13 @@ import com.akf.shulkerpicker.AkShulkerPicker;
 import com.akf.shulkerpicker.logic.AutoCollector;
 import com.akf.shulkerpicker.logic.PickerData;
 import java.util.Collections;
+import java.util.Set;
 import java.util.function.IntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -22,6 +25,12 @@ import net.minecraft.world.level.block.state.properties.Property;
 public final class BulkBreakRules {
 	/** 一括破壊で壊さないブロック（データパックで足せる）。 */
 	public static final TagKey<Block> EXCLUDED = TagKey.create(Registries.BLOCK, AkShulkerPicker.id("bulk_break_excluded"));
+
+	/**
+	 * 加工品（板材、ハーフブロック、トラップドアなど。決定 #75）。既定では一括破壊しない。設定
+	 * {@code bulkBreakProcessedAllowed} に書いたブロック（アイテム）だけは一括破壊する。データパックで足せる。
+	 */
+	public static final TagKey<Block> PROCESSED = TagKey.create(Registries.BLOCK, AkShulkerPicker.id("bulk_break_processed"));
 
 	/** クワでまとめて収穫して植え直す作物（4.11.9。データパックで足せる）。 */
 	public static final TagKey<Block> HARVEST = TagKey.create(Registries.BLOCK, AkShulkerPicker.id("bulk_harvest"));
@@ -66,9 +75,27 @@ public final class BulkBreakRules {
 		return false;
 	}
 
+	/**
+	 * 一括破壊しないブロックか（4.11.3 の 5）。除外タグのブロックと、許可リストに無い加工品（決定 #75）。
+	 *
+	 * @param processedAllowed 一括破壊してよい加工品（ブロックかアイテムの ID。設定 bulkBreakProcessedAllowed）
+	 */
+	public static boolean excluded(BlockState state, Set<Identifier> processedAllowed) {
+		return state.is(EXCLUDED) || (state.is(PROCESSED) && !allowed(state.getBlock(), processedAllowed));
+	}
+
+	/** 許可リストにブロックの ID か、そのアイテムの ID があるか。 */
+	private static boolean allowed(Block block, Set<Identifier> processedAllowed) {
+		if (processedAllowed.isEmpty()) {
+			return false;
+		}
+		return processedAllowed.contains(BuiltInRegistries.BLOCK.getKey(block))
+				|| processedAllowed.contains(BuiltInRegistries.ITEM.getKey(block.asItem()));
+	}
+
 	/** 起点ブロックの条件（4.11.3 の 4・5）。合えば道具の種類、合わなければ null。 */
-	public static ToolKind originKind(ItemStack tool, BlockState origin) {
-		if (origin.isAir() || origin.is(EXCLUDED)) {
+	public static ToolKind originKind(ItemStack tool, BlockState origin, Set<Identifier> processedAllowed) {
+		if (origin.isAir() || excluded(origin, processedAllowed)) {
 			return null;
 		}
 		ToolKind kind = ToolKind.forBreak(tool, origin);
@@ -126,10 +153,11 @@ public final class BulkBreakRules {
 	 * 起点以外のブロックを一緒に壊してよいか（読み込み、ワールドボーダー、保護は呼ぶ側で調べる）。
 	 *
 	 * @param originHardness 起点ブロックの硬さ（壊す前に測った値）
+	 * @param processedAllowed 一括破壊してよい加工品（{@link #excluded}）
 	 */
 	public static boolean canBreakTogether(BlockGetter level, BlockPos pos, BlockState state, BlockState origin, ToolKind kind,
-			ItemStack tool, BulkShape.Type type, float originHardness, double hardnessMargin) {
-		if (state.isAir() || state.hasBlockEntity() || state.is(EXCLUDED) || !kind.canMine(state)) {
+			ItemStack tool, BulkShape.Type type, float originHardness, double hardnessMargin, Set<Identifier> processedAllowed) {
+		if (state.isAir() || state.hasBlockEntity() || excluded(state, processedAllowed) || !kind.canMine(state)) {
 			return false;
 		}
 		if (harvesting(kind, origin)) {

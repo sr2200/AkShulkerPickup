@@ -10,6 +10,7 @@ import com.akf.shulkerpicker.config.ModConfig;
 import com.akf.shulkerpicker.network.ServerConfigPayload;
 import dev.isxander.yacl3.api.ButtonOption;
 import dev.isxander.yacl3.api.ConfigCategory;
+import dev.isxander.yacl3.api.ListOption;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
@@ -17,6 +18,7 @@ import dev.isxander.yacl3.api.controller.DoubleFieldControllerBuilder;
 import dev.isxander.yacl3.api.controller.DoubleSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
+import dev.isxander.yacl3.api.controller.StringControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -95,6 +97,16 @@ public final class YaclConfigScreen {
 								.range(BulkBreakRules.MIN_HARDNESS_MARGIN, BulkBreakRules.MAX_HARDNESS_MARGIN))
 						.build())
 				.option(booleanOption("bulkBreakGatherDrops", ModConfig.DEFAULT_BULK_BREAK_GATHER_DROPS, ModConfig::bulkBreakGatherDrops, ModConfig::setBulkBreakGatherDrops))
+				// 一括破壊してよい加工品（決定 #75）。ID を1行に1つ
+				.group(ListOption.<String>createBuilder()
+						.name(tr("bulkBreakProcessedAllowed"))
+						.description(OptionDescription.of(tr("bulkBreakProcessedAllowed.description")))
+						.binding(ModConfig.DEFAULT_BULK_BREAK_PROCESSED_ALLOWED, ModConfig::bulkBreakProcessedAllowedStrings,
+								ModConfig::setBulkBreakProcessedAllowed)
+						.controller(StringControllerBuilder::create)
+						.initial("minecraft:")
+						.collapsed(true)
+						.build())
 				.build();
 	}
 
