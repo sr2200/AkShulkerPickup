@@ -94,6 +94,8 @@
 	"config.ak_shulker_picker.bulkBreakMaxBlocks.description": "1回の一括破壊で壊す数の上限。実際に壊したブロックを含む。起点に近い順に壊す（サーバー側）。",
 	"config.ak_shulker_picker.bulkBreakGatherDrops": "ドロップを足元に集める",
 	"config.ak_shulker_picker.bulkBreakGatherDrops.description": "一括破壊で出たアイテムと経験値を足元に移す。ピッカーの自動収納にそのまま入る（サーバー側）。",
+	"config.ak_shulker_picker.bulkBreakProcessedAllowed": "一括破壊する加工品",
+	"config.ak_shulker_picker.bulkBreakProcessedAllowed.description": "板材・ハーフブロック・階段・トラップドアなどの加工品は一括破壊しない。それでも一括破壊したいもののブロックかアイテムの ID（例 minecraft:oak_planks）を書く（サーバー側）。",
 	"config.ak_shulker_picker.bulkBreakHardnessMargin": "範囲で巻き込む硬さの差",
 	"config.ak_shulker_picker.bulkBreakHardnessMargin.description": "範囲で壊すとき、起点よりこの値まで硬いブロックも一緒に壊す。3 なら石を掘ると深層岩も壊れ、黒曜石は壊れない。0 なら起点より硬いものは壊さない（サーバー側）。",
 	"config.ak_shulker_picker.bulkBreakSneak": "スニーク中の動き",

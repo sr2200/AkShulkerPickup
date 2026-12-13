@@ -80,7 +80,7 @@ public final class BulkBreakPreview {
 		BlockPos origin = hit.getBlockPos();
 		BlockState originState = level.getBlockState(origin);
 		var tool = player.getMainHandItem();
-		ToolKind kind = BulkBreakRules.originKind(tool, originState);
+		ToolKind kind = BulkBreakRules.originKind(tool, originState, ClientServerConfig.bulkBreakProcessedAllowed());
 		if (kind == null) {
 			lastKey = null;
 			return List.of();
@@ -97,9 +97,10 @@ public final class BulkBreakPreview {
 		}
 		lastKey = key;
 		float hardness = originState.getDestroySpeed(level, origin);
+		var allowed = ClientServerConfig.bulkBreakProcessedAllowed();
 		return BulkBreakTargets.collect(origin, shape, look, horizontal, limit,
 				pos -> level.isLoaded(pos) && level.getWorldBorder().isWithinBounds(pos)
 						&& BulkBreakRules.canBreakTogether(level, pos, level.getBlockState(pos), originState, kind, tool, shape.type(),
-								hardness, margin));
+								hardness, margin, allowed));
 	}
 }

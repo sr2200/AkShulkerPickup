@@ -72,7 +72,7 @@ class BulkBreakTagFilesTest {
 	@Test
 	void expectedTagsExist() throws IOException, URISyntaxException {
 		List<String> names = tagNames();
-		for (String name : List.of("bulk_break_excluded", "bulk_harvest", "bulk_break_hoe", "bulk_break_shears")) {
+		for (String name : List.of("bulk_break_excluded", "bulk_harvest", "bulk_break_hoe", "bulk_break_shears", "bulk_break_processed")) {
 			assertTrue(names.contains(name), name + " が無い");
 		}
 		assertEquals(GROUP_COUNT, names.stream().filter(n -> n.startsWith(BulkBreakRules.GROUP_PREFIX)).count(), "つながりの組の数");

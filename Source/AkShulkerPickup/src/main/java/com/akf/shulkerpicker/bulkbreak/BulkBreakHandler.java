@@ -61,7 +61,7 @@ public final class BulkBreakHandler {
 			return true;
 		}
 		ItemStack tool = player.getMainHandItem();
-		ToolKind kind = BulkBreakRules.originKind(tool, state);
+		ToolKind kind = BulkBreakRules.originKind(tool, state, ModConfig.bulkBreakProcessedAllowed());
 		if (kind == null) {
 			return true;
 		}
@@ -106,10 +106,11 @@ public final class BulkBreakHandler {
 		ServerPlayer player = p.player();
 		int limit = ModConfig.bulkBreakMaxBlocks() - 1;
 		double margin = ModConfig.bulkBreakHardnessMargin();
+		var allowed = ModConfig.bulkBreakProcessedAllowed();
 		List<BlockPos> targets = BulkBreakTargets.collect(p.pos(), p.shape(), p.look(), p.horizontal(), limit,
 				pos -> level.isLoaded(pos) && level.getWorldBorder().isWithinBounds(pos) && level.mayInteract(player, pos)
 						&& BulkBreakRules.canBreakTogether(level, pos, level.getBlockState(pos), p.state(), p.kind(), p.tool(),
-								p.shape().type(), p.hardness(), margin));
+								p.shape().type(), p.hardness(), margin, allowed));
 		// クワ：壊した作物の位置と状態（植え直しに使う。起点も含める。4.11.9）
 		List<Harvested> harvested = new ArrayList<>();
 		boolean harvesting = BulkBreakRules.harvesting(p.kind(), p.state());

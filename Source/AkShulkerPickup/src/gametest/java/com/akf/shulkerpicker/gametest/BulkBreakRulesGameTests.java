@@ -7,11 +7,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
@@ -26,6 +28,9 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  * 実際のワールドで確かめる。{@code ./gradlew runGameTest} で動く。
  */
 public class BulkBreakRulesGameTests {
+	/** 一括破壊してよい加工品の設定が空（既定。決定 #75）。 */
+	private static final Set<Identifier> NONE = Set.of();
+
 	/** GameTestHelper#assertValueEqual は null を比べられないので、道具の種類はこれで比べる。 */
 	private static void same(GameTestHelper helper, ToolKind actual, ToolKind expected, String message) {
 		helper.assertTrue(actual == expected, message + "：" + expected + " のはずが " + actual);
@@ -73,29 +78,29 @@ public class BulkBreakRulesGameTests {
 	/** 起点ブロックの条件（4.11.3 の 3・4）。 */
 	@GameTest
 	public void originKindConditions(GameTestHelper helper) {
-		same(helper, BulkBreakRules.originKind(pickaxe(), Blocks.STONE.defaultBlockState()), ToolKind.PICKAXE, "石");
-		same(helper, BulkBreakRules.originKind(pickaxe(), Blocks.AIR.defaultBlockState()), null, "空気");
+		same(helper, BulkBreakRules.originKind(pickaxe(), Blocks.STONE.defaultBlockState(), NONE), ToolKind.PICKAXE, "石");
+		same(helper, BulkBreakRules.originKind(pickaxe(), Blocks.AIR.defaultBlockState(), NONE), null, "空気");
 		// 除外のタグ（bulk_break_excluded）
-		same(helper, BulkBreakRules.originKind(pickaxe(), Blocks.SPAWNER.defaultBlockState()), null, "スポナー");
-		same(helper, BulkBreakRules.originKind(pickaxe(), Blocks.BUDDING_AMETHYST.defaultBlockState()), null, "芽生えたアメジスト");
+		same(helper, BulkBreakRules.originKind(pickaxe(), Blocks.SPAWNER.defaultBlockState(), NONE), null, "スポナー");
+		same(helper, BulkBreakRules.originKind(pickaxe(), Blocks.BUDDING_AMETHYST.defaultBlockState(), NONE), null, "芽生えたアメジスト");
 		// 適正な道具でなければ（ドロップしないなら）一括破壊しない
-		same(helper, BulkBreakRules.originKind(new ItemStack(Items.WOODEN_PICKAXE), Blocks.DIAMOND_ORE.defaultBlockState()), null,
+		same(helper, BulkBreakRules.originKind(new ItemStack(Items.WOODEN_PICKAXE), Blocks.DIAMOND_ORE.defaultBlockState(), NONE), null,
 				"木のツルハシでダイヤモンド鉱石");
-		same(helper, BulkBreakRules.originKind(new ItemStack(Items.IRON_PICKAXE), Blocks.DIAMOND_ORE.defaultBlockState()),
+		same(helper, BulkBreakRules.originKind(new ItemStack(Items.IRON_PICKAXE), Blocks.DIAMOND_ORE.defaultBlockState(), NONE),
 				ToolKind.PICKAXE, "鉄のツルハシでダイヤモンド鉱石");
 		// クワの収穫は育ちきった作物だけ（4.11.9）
 		ItemStack hoe = new ItemStack(Items.IRON_HOE);
 		BlockState young = Blocks.WHEAT.defaultBlockState().setValue(BlockStateProperties.AGE_7, 6);
 		BlockState mature = Blocks.WHEAT.defaultBlockState().setValue(BlockStateProperties.AGE_7, 7);
-		same(helper, BulkBreakRules.originKind(hoe, young), null, "育ち途中の小麦");
-		same(helper, BulkBreakRules.originKind(hoe, mature), ToolKind.HOE, "育ちきった小麦");
+		same(helper, BulkBreakRules.originKind(hoe, young, NONE), null, "育ち途中の小麦");
+		same(helper, BulkBreakRules.originKind(hoe, mature, NONE), ToolKind.HOE, "育ちきった小麦");
 		helper.assertTrue(BulkBreakRules.harvesting(ToolKind.HOE, mature), "クワで作物は収穫");
 		helper.assertFalse(BulkBreakRules.harvesting(ToolKind.HOE, Blocks.OAK_LEAVES.defaultBlockState()), "クワで葉は普通の一括破壊");
 		// ハサミは isCorrectToolForDrops が false でも、適正な道具を求めないブロックなら一括で壊す（決定 #67）
 		ItemStack shears = new ItemStack(Items.SHEARS);
-		same(helper, BulkBreakRules.originKind(shears, Blocks.OAK_LEAVES.defaultBlockState()), ToolKind.SHEARS, "ハサミで葉");
-		same(helper, BulkBreakRules.originKind(shears, Blocks.WOOL.white().defaultBlockState()), ToolKind.SHEARS, "ハサミで羊毛");
-		same(helper, BulkBreakRules.originKind(shears, Blocks.COBWEB.defaultBlockState()), ToolKind.SHEARS, "ハサミでクモの巣");
+		same(helper, BulkBreakRules.originKind(shears, Blocks.OAK_LEAVES.defaultBlockState(), NONE), ToolKind.SHEARS, "ハサミで葉");
+		same(helper, BulkBreakRules.originKind(shears, Blocks.WOOL.white().defaultBlockState(), NONE), ToolKind.SHEARS, "ハサミで羊毛");
+		same(helper, BulkBreakRules.originKind(shears, Blocks.COBWEB.defaultBlockState(), NONE), ToolKind.SHEARS, "ハサミでクモの巣");
 		helper.succeed();
 	}
 
@@ -140,7 +145,7 @@ public class BulkBreakRulesGameTests {
 			double margin, String name, boolean expected) {
 		BlockPos pos = at.get(name);
 		boolean actual = BulkBreakRules.canBreakTogether(level, pos, level.getBlockState(pos), origin, ToolKind.PICKAXE, pickaxe(),
-				BulkShape.Type.AREA, originHardness, margin);
+				BulkShape.Type.AREA, originHardness, margin, NONE);
 		if (actual != expected) {
 			problems.add("差 " + margin + " で " + name + " が " + (expected ? "壊れない" : "壊れる"));
 		}
@@ -161,7 +166,7 @@ public class BulkBreakRulesGameTests {
 			for (BulkShape.Type type : List.of(BulkShape.Type.CONNECTED, BulkShape.Type.CONNECTED_AREA)) {
 				// 差を最大にしても、つながりは組で決まる
 				boolean actual = BulkBreakRules.canBreakTogether(level, pos, states[i], origin, ToolKind.PICKAXE, pickaxe, type, 3.0f,
-						BulkBreakRules.MAX_HARDNESS_MARGIN);
+						BulkBreakRules.MAX_HARDNESS_MARGIN, NONE);
 				helper.assertValueEqual(actual, expected[i], type.id() + " で鉄鉱石から " + states[i].getBlock().getName().getString());
 			}
 		}
@@ -183,7 +188,7 @@ public class BulkBreakRulesGameTests {
 		ServerLevel level = helper.getLevel();
 		ItemStack hoe = new ItemStack(Items.IRON_HOE);
 		BlockState origin = Blocks.MOSS_BLOCK.defaultBlockState();
-		same(helper, BulkBreakRules.originKind(hoe, origin), ToolKind.HOE, "苔ブロックが起点");
+		same(helper, BulkBreakRules.originKind(hoe, origin, NONE), ToolKind.HOE, "苔ブロックが起点");
 		helper.assertFalse(BulkBreakRules.harvesting(ToolKind.HOE, origin), "苔は収穫でなく普通の一括破壊");
 		BlockState mature = Blocks.WHEAT.defaultBlockState().setValue(BlockStateProperties.AGE_7, 7);
 		BlockState[] states = {Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.MOSS_CARPET.defaultBlockState(),
@@ -195,11 +200,44 @@ public class BulkBreakRulesGameTests {
 			BlockPos pos = helper.absolutePos(new BlockPos(i, 1, 2));
 			BlockState state = states[i];
 			boolean actual = BulkBreakRules.canBreakTogether(level, pos, state, origin, ToolKind.HOE, hoe, BulkShape.Type.CONNECTED,
-					originHardness, BulkBreakRules.MAX_HARDNESS_MARGIN);
+					originHardness, BulkBreakRules.MAX_HARDNESS_MARGIN, NONE);
 			helper.assertValueEqual(actual, connected[i], "つながりで苔ブロックから " + state.getBlock().getName().getString());
 		}
 		helper.assertTrue(BulkBreakRules.sameGroup(Blocks.PALE_MOSS_CARPET.defaultBlockState(), Blocks.PALE_MOSS_BLOCK.defaultBlockState()),
 				"薄灰色の苔ブロックとカーペット");
+		helper.succeed();
+	}
+
+	/**
+	 * 加工品（bulk_break_processed）は一括破壊しない。起点にしても、一緒にも壊さない。設定 bulkBreakProcessedAllowed に
+	 * ブロックかアイテムの ID を書いたものだけは一括破壊する（決定 #75）。
+	 */
+	@GameTest
+	public void processedBlocksAreSkipped(GameTestHelper helper) {
+		ItemStack axe = new ItemStack(Items.IRON_AXE);
+		same(helper, BulkBreakRules.originKind(axe, Blocks.OAK_LOG.defaultBlockState(), NONE), ToolKind.AXE, "斧で原木");
+		same(helper, BulkBreakRules.originKind(axe, Blocks.OAK_PLANKS.defaultBlockState(), NONE), null, "斧で板材");
+		same(helper, BulkBreakRules.originKind(axe, Blocks.OAK_TRAPDOOR.defaultBlockState(), NONE), null, "斧でトラップドア");
+		same(helper, BulkBreakRules.originKind(pickaxe(), Blocks.STONE_BRICKS.defaultBlockState(), NONE), null, "ツルハシで石レンガ");
+		same(helper, BulkBreakRules.originKind(pickaxe(), Blocks.COBBLESTONE_SLAB.defaultBlockState(), NONE), null, "ツルハシで丸石のハーフ");
+		// 許可リストに書いたものだけ一括破壊する（ほかの加工品はそのまま）
+		Set<Identifier> planks = Set.of(Identifier.parse("minecraft:oak_planks"));
+		same(helper, BulkBreakRules.originKind(axe, Blocks.OAK_PLANKS.defaultBlockState(), planks), ToolKind.AXE, "許可したオークの板材");
+		same(helper, BulkBreakRules.originKind(axe, Blocks.SPRUCE_PLANKS.defaultBlockState(), planks), null, "許可していないトウヒの板材");
+		// 除外のタグは許可リストに書いても一括破壊しない
+		same(helper, BulkBreakRules.originKind(pickaxe(), Blocks.SPAWNER.defaultBlockState(), Set.of(Identifier.parse("minecraft:spawner"))),
+				null, "許可リストのスポナー");
+
+		ServerLevel level = helper.getLevel();
+		BlockState origin = Blocks.STONE.defaultBlockState();
+		BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 2));
+		level.setBlockAndUpdate(pos, Blocks.STONE_BRICKS.defaultBlockState());
+		float originHardness = origin.getDestroySpeed(level, pos);
+		helper.assertFalse(BulkBreakRules.canBreakTogether(level, pos, level.getBlockState(pos), origin, ToolKind.PICKAXE, pickaxe(),
+				BulkShape.Type.AREA, originHardness, BulkBreakRules.MAX_HARDNESS_MARGIN, NONE), "石の範囲で石レンガを壊した");
+		helper.assertTrue(BulkBreakRules.canBreakTogether(level, pos, level.getBlockState(pos), origin, ToolKind.PICKAXE, pickaxe(),
+				BulkShape.Type.AREA, originHardness, BulkBreakRules.MAX_HARDNESS_MARGIN, Set.of(Identifier.parse("minecraft:stone_bricks"))),
+				"許可した石レンガを壊さなかった");
 		helper.succeed();
 	}
 

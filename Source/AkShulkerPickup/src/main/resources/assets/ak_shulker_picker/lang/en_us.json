@@ -94,6 +94,8 @@
 	"config.ak_shulker_picker.bulkBreakMaxBlocks.description": "The most blocks broken at once, including the one you broke. Blocks nearest to it are broken first (server side).",
 	"config.ak_shulker_picker.bulkBreakGatherDrops": "Gather drops at your feet",
 	"config.ak_shulker_picker.bulkBreakGatherDrops.description": "Move the items and experience from bulk breaking to your feet, so a picker can collect them (server side).",
+	"config.ak_shulker_picker.bulkBreakProcessedAllowed": "Processed blocks to bulk break",
+	"config.ak_shulker_picker.bulkBreakProcessedAllowed.description": "Processed blocks such as planks, slabs, stairs and trapdoors are not bulk broken. List the block or item IDs (e.g. minecraft:oak_planks) you still want to bulk break (server side).",
 	"config.ak_shulker_picker.bulkBreakHardnessMargin": "Harder blocks allowed in an area",
 	"config.ak_shulker_picker.bulkBreakHardnessMargin.description": "In an area, also break blocks up to this much harder than the one you broke. With 3, mining stone also breaks deepslate but not obsidian. 0 breaks nothing harder (server side).",
 	"config.ak_shulker_picker.bulkBreakSneak": "While sneaking",
