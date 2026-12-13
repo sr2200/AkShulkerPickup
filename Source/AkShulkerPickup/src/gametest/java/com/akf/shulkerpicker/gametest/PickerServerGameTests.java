@@ -28,6 +28,7 @@ import com.akf.shulkerpicker.bulkbreak.BulkShape;
 import com.akf.shulkerpicker.bulkbreak.SneakMode;
 import com.akf.shulkerpicker.config.ModConfig;
 import com.akf.shulkerpicker.logic.AutoCollector;
+import com.akf.shulkerpicker.logic.HotbarRefill;
 import com.akf.shulkerpicker.logic.PickerBlockInteraction;
 import com.akf.shulkerpicker.logic.PickerData;
 import com.akf.shulkerpicker.logic.PickerFilter;
@@ -66,6 +67,7 @@ import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -516,6 +518,127 @@ public class PickerServerGameTests {
 		Slot slot = new Slot(new SimpleContainer(1), 0, 0, 0, Slot.Section.CONTAINER);
 		slot.set(stack);
 		return slot;
+	}
+
+	// ---- ホットバーへの補充（4.12） ----
+
+	/** 最後の1個のブロックを置くと、補充がオンのピッカーから同じブロックが1スタック補充される（4.12、決定 #74）。 */
+	@GameTest
+	public void refillsWhenLastBlockIsPlaced(GameTestHelper helper) {
+		ServerPlayer player = refillPlayer(helper);
+		player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 1));
+		player.getInventory().setItem(8, refillPicker(true, new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.COBBLESTONE, 36)));
+
+		placeHeldBlock(helper, player);
+		HotbarRefill.endTick(helper.getLevel().getServer());
+
+		helper.assertBlockPresent(Blocks.COBBLESTONE, new BlockPos(2, 1, 2));
+		helper.assertValueEqual(player.getInventory().getItem(0).getCount(), 64, "補充された丸石");
+		helper.assertTrue(player.getInventory().getItem(0).is(Items.COBBLESTONE), "補充されたのが丸石でない");
+		helper.assertValueEqual(countIn(PickerData.getContents(PickerData.getStored(player.getInventory().getItem(8))), Items.COBBLESTONE), 36, "ピッカーに残った丸石");
+		helper.succeed();
+	}
+
+	/** 補充がオフ（既定）のピッカーからは補充しない。使い切っていなければ補充しない。 */
+	@GameTest
+	public void noRefillWhenOffOrNotUsedUp(GameTestHelper helper) {
+		ServerPlayer player = refillPlayer(helper);
+		player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 1));
+		player.getInventory().setItem(8, refillPicker(false, new ItemStack(Items.COBBLESTONE, 64)));
+		placeHeldBlock(helper, player);
+		HotbarRefill.endTick(helper.getLevel().getServer());
+		helper.assertTrue(player.getInventory().getItem(0).isEmpty(), "補充がオフなのに補充された");
+
+		PickerData.setRefillsHotbar(player.getInventory().getItem(8), true);
+		player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 5));
+		helper.getLevel().removeBlock(helper.absolutePos(new BlockPos(2, 1, 2)), false);
+		placeHeldBlock(helper, player);
+		HotbarRefill.endTick(helper.getLevel().getServer());
+		helper.assertValueEqual(player.getInventory().getItem(0).getCount(), 4, "使い切っていないのに補充された");
+		helper.assertValueEqual(countIn(PickerData.getContents(PickerData.getStored(player.getInventory().getItem(8))), Items.COBBLESTONE), 64, "ピッカーの丸石");
+		helper.succeed();
+	}
+
+	/** 使わずに空になった（捨てた、動かした）スロットには補充しない。 */
+	@GameTest
+	public void noRefillWithoutUse(GameTestHelper helper) {
+		ServerPlayer player = refillPlayer(helper);
+		player.getInventory().setItem(8, refillPicker(true, new ItemStack(Items.COBBLESTONE, 64)));
+		player.getInventory().setItem(0, ItemStack.EMPTY);
+		HotbarRefill.endTick(helper.getLevel().getServer());
+		helper.assertTrue(player.getInventory().getItem(0).isEmpty(), "使っていないのに補充された");
+		helper.succeed();
+	}
+
+	/** 投げて使い切ったもの（雪玉）も補充する。自動収納を一時停止していても補充し、ほかのアイテムやコンポーネント違いは使わない。 */
+	@GameTest
+	public void refillsThrownItemFromPausedPicker(GameTestHelper helper) {
+		ServerPlayer player = refillPlayer(helper);
+		ItemStack named = new ItemStack(Items.SNOWBALL, 16);
+		named.set(DataComponents.CUSTOM_NAME, Component.literal("x"));
+		ItemStack picker = refillPicker(true, named, new ItemStack(Items.DIRT, 64), new ItemStack(Items.SNOWBALL, 10));
+		PickerData.setPaused(picker, true);
+		player.getInventory().setItem(8, picker);
+		player.getInventory().setItem(0, new ItemStack(Items.SNOWBALL, 1));
+
+		player.gameMode.useItem(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+		HotbarRefill.endTick(helper.getLevel().getServer());
+
+		ItemStack held = player.getInventory().getItem(0);
+		helper.assertTrue(held.is(Items.SNOWBALL) && !held.has(DataComponents.CUSTOM_NAME), "名前の無い雪玉が補充されていない: " + held);
+		helper.assertValueEqual(held.getCount(), 10, "補充された雪玉");
+		List<ItemStack> contents = PickerData.getContents(PickerData.getStored(player.getInventory().getItem(8)));
+		helper.assertValueEqual(countIn(contents, Items.SNOWBALL), 16, "ピッカーに残った名前付きの雪玉");
+		helper.assertValueEqual(countIn(contents, Items.DIRT), 64, "ピッカーの土");
+		helper.succeed();
+	}
+
+	/** オフハンドで置いて使い切っても補充する。画面で開いているピッカーは使わない（4.9）。道具は補充しない。 */
+	@GameTest
+	public void refillOffhandSkipsOpenPickerAndTools(GameTestHelper helper) {
+		ServerPlayer player = refillPlayer(helper);
+		player.getInventory().setItem(0, refillPicker(true, new ItemStack(Items.TORCH, 64)));
+		player.getInventory().setItem(1, refillPicker(true, new ItemStack(Items.TORCH, 20)));
+		player.getInventory().setItem(Inventory.SLOT_OFFHAND, new ItemStack(Items.TORCH, 1));
+		PickerMenus.openSettings(player, PickerMenuData.of(player, InteractionHand.MAIN_HAND));
+
+		HotbarRefill.remember(player, InteractionHand.OFF_HAND);
+		player.getInventory().setItem(Inventory.SLOT_OFFHAND, ItemStack.EMPTY);
+		HotbarRefill.endTick(helper.getLevel().getServer());
+		player.closeContainer();
+
+		helper.assertValueEqual(player.getInventory().getItem(Inventory.SLOT_OFFHAND).getCount(), 20, "オフハンドに補充された松明");
+		helper.assertValueEqual(countIn(PickerData.getContents(PickerData.getStored(player.getInventory().getItem(0))), Items.TORCH), 64, "開いているピッカーの松明");
+		helper.assertValueEqual(countIn(PickerData.getContents(PickerData.getStored(player.getInventory().getItem(1))), Items.TORCH), 0, "ほかのピッカーの松明");
+
+		helper.assertTrue(!HotbarRefill.isRefillable(new ItemStack(Items.DIAMOND_PICKAXE)), "道具が補充の対象になっている");
+		helper.assertTrue(!HotbarRefill.isRefillable(new ItemStack(ModItems.SHULKER_PICKER)), "ピッカーが補充の対象になっている");
+		helper.succeed();
+	}
+
+	/** 補充の確かめに使うプレイヤー。サバイバルで、ホットバーの 0 番を選び、(2, 1, 1) の上に立つ。 */
+	private static ServerPlayer refillPlayer(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		player.setGameMode(GameType.SURVIVAL);
+		BlockPos stand = helper.absolutePos(new BlockPos(2, 1, 0));
+		player.snapTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 0.0F, 0.0F);
+		player.getInventory().setSelectedSlot(0);
+		return player;
+	}
+
+	/** 補充のオン／オフを決めた、登録済みのピッカー。 */
+	private static ItemStack refillPicker(boolean refill, ItemStack... contents) {
+		ItemStack picker = registeredPicker(Items.SHULKER_BOX, contents);
+		PickerData.setRefillsHotbar(picker, refill);
+		return picker;
+	}
+
+	/** 手に持ったブロックを (2, 0, 2) の上面に置く（(2, 1, 2) に置かれる）。 */
+	private static void placeHeldBlock(GameTestHelper helper, ServerPlayer player) {
+		BlockPos below = helper.absolutePos(new BlockPos(2, 0, 2));
+		helper.getLevel().setBlockAndUpdate(below, Blocks.STONE.defaultBlockState());
+		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(below).add(0, 0.5, 0), Direction.UP, below, false);
+		player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
 	}
 
 	// ---- 一括破壊とピッカー ----

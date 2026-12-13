@@ -63,8 +63,9 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	/** 2行目は「入れ替え」と「除外」を半分ずつ（設計書 4.6.3）。 */
 	public static final int SWAP_BUTTON_WIDTH = (LABEL_WIDTH - BUTTON_GAP) / 2;
 	public static final int EXCLUDE_BUTTON_WIDTH = LABEL_WIDTH - BUTTON_GAP - SWAP_BUTTON_WIDTH;
-	/** 3行目は「中身に合わせる」を幅いっぱいに（設計書 4.6.3、決定 #69）。 */
-	public static final int MATCH_CONTENTS_BUTTON_WIDTH = LABEL_WIDTH;
+	/** 3行目は「中身に合わせる」と「補充」。文字の長い「中身に合わせる」を広くする（設計書 4.6.3、決定 #69・#74）。 */
+	public static final int MATCH_CONTENTS_BUTTON_WIDTH = 100;
+	public static final int REFILL_BUTTON_WIDTH = LABEL_WIDTH - BUTTON_GAP - MATCH_CONTENTS_BUTTON_WIDTH;
 	/** タグの見本に重ねる「#」の色（設計書 4.6.2）。 */
 	public static final int TAG_MARK_COLOR = 0xFFFFFF55;
 	/** 横に出したアイテム一覧と設定画面のすき間。 */
@@ -78,6 +79,7 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 	private Button swapButton;
 	private Button excludeButton;
 	private Button matchContentsButton;
+	private Button refillButton;
 	/** 横に出しているアイテム一覧。閉じていれば null。 */
 	private @Nullable ItemListPanel besidePanel;
 	/** 一覧で選んだアイテムを入れる見本スロット（0〜8）。 */
@@ -126,6 +128,11 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 		matchContentsButton = addRenderableWidget(Button.builder(matchContentsText(), button -> press(ShulkerPickerMenu.BUTTON_MATCH_CONTENTS))
 				.tooltip(Tooltip.create(tr("button", "match_contents.tooltip")))
 				.bounds(leftPos + MARGIN_X, topPos + MATCH_CONTENTS_BUTTON_Y, MATCH_CONTENTS_BUTTON_WIDTH, BUTTON_HEIGHT)
+				.build());
+		refillButton = addRenderableWidget(Button.builder(refillText(), button -> press(ShulkerPickerMenu.BUTTON_REFILL))
+				.tooltip(Tooltip.create(tr("button", "refill.tooltip")))
+				.bounds(leftPos + MARGIN_X + MATCH_CONTENTS_BUTTON_WIDTH + BUTTON_GAP, topPos + MATCH_CONTENTS_BUTTON_Y,
+						REFILL_BUTTON_WIDTH, BUTTON_HEIGHT)
 				.build());
 		updateButtons();
 	}
@@ -320,6 +327,9 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 		if (matchContentsButton != null) {
 			matchContentsButton.setMessage(matchContentsText());
 		}
+		if (refillButton != null) {
+			refillButton.setMessage(refillText());
+		}
 	}
 
 	private Component toggleText() {
@@ -336,6 +346,10 @@ public class ShulkerPickerScreen extends AbstractContainerScreen<ShulkerPickerMe
 
 	private Component matchContentsText() {
 		return tr("button", "match_contents", onOff(PickerData.matchesContents(menu.currentPicker())));
+	}
+
+	private Component refillText() {
+		return tr("button", "refill", onOff(PickerData.refillsHotbar(menu.currentPicker())));
 	}
 
 	/** フィルターの見出しの翻訳キー（除外モードと中身に合わせるの組み合わせ。設計書 4.6.3）。 */

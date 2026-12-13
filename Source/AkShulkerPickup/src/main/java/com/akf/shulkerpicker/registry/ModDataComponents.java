@@ -39,6 +39,10 @@ public final class ModDataComponents {
 	public static final DataComponentType<Unit> MATCH_CONTENTS = register("match_contents",
 			b -> b.persistent(Unit.CODEC).networkSynchronized(StreamCodec.unit(Unit.INSTANCE)));
 
+	/** あればホットバーへの補充をする（使い切ったら同じアイテムを補充する。設計書 4.12、決定 #74）。 */
+	public static final DataComponentType<Unit> REFILL_HOTBAR = register("refill_hotbar",
+			b -> b.persistent(Unit.CODEC).networkSynchronized(StreamCodec.unit(Unit.INSTANCE)));
+
 	/**
 	 * 見本の ItemStack に付ける。あればタグの見本で、照合はこのタグで行う（設計書 4.6.2、決定 #70）。
 	 * ItemStack は代表のアイテムで、見た目のためだけに使う。ピッカーには付けない。
