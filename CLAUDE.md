@@ -14,6 +14,7 @@ Ak Shulker Picker（Mod ID: `ak_shulker_picker`）の開発ガイド。仕様の
 ## 環境
 
 - Minecraft 26.4 / Fabric Loader 0.20.1 以上 / Fabric API 0.169.2+26.4 以上 / Java 25 / Gradle 9.8.2 / Loom 1.19-SNAPSHOT（0.1.0 は 26.3。2026-12-09 に 26.4 へ移した。設計書 決定 #73）
+- Gradle は JDK 25 で動かす。JDK の場所はリポジトリではなく、ユーザーの `~/.gradle/gradle.properties` の `org.gradle.java.home` に書く（PC ごとに違うため。2026-12-17 に `gradle.properties` から移した）
 - Loom は難読化なし版向け（プラグイン ID `net.fabricmc.fabric-loom`）。依存は `implementation` / `compileOnly` / `localRuntime` で書き、`modImplementation` などの `mod*` 系は使わない
 - 識別子は `Identifier`（`ResourceLocation` ではない）
 - Minecraft 26.x は難読化されていない。**名前は Mojang 公式名を使う**（Yarn の名前は使わない）。例：`ItemEntity`、`AbstractContainerMenu`、`DataComponents`、`InteractionResult`、`CreativeModeTab`
