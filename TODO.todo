@@ -1,252 +1,36 @@
 Ak Shulker Picker:
-  Minecraft 26.4 への移行（ブランチ mc-26.4。設計書 決定 #73）:
-    ✔ 版を 26.4 にする（Fabric API 0.169.2+26.4・YACL 3.9.11+26.4-fabric・Mod Menu 22.0.0-beta.2・fabric.mod.json ~26.4） @done(26-12-09 10:30)
-    ✔ コードを 26.4 の書き方に直す（Slot.Section、画面の描画の引数、SlotWidget のツールチップと印、画面と item model の条件をクライアントのレジストリへ、コマンドの権限） @done(26-12-09 10:40)
-    ✔ アイテム一覧を横に出した時に、設定画面のスロットの中身が左にずれて描かれるのを直す（updateScreenPositions）。スロットの位置と見本スロットのツールチップのテストを足した @done(26-12-09 10:50)
-    ✔ GameTest を直す（コマンドの結果はコールバックで受け取る、仮のプレイヤーの頭の向きをそろえる、SlotGroup をボタンと見ない、クライアントは OpenGL で動かす） @done(26-12-09 10:50)
-    ☐ 要確認：runClient で実際に遊んで確かめる（設定画面・中身画面・アイテム一覧・一括破壊・キーボードでスロットを移る 26.4 の新しい操作でピッカーを動かせないこと） @テスト
-    ✔ YACL を 26.4 正式版向けの 3.9.12+26.4-fabric に、Mod Menu を 22.0.0-rc.1 に上げる（ビルド・テスト・クライアント GameTest が通った） @done(26-12-12 07:45)
-    ☐ Mod Menu の 26.4 向け正式版（22.0.0）が出たら上げる（2026-12-12 は rc.1 まで）
-    ✔ shots.bat（投稿ページのスクリーンショット）が 26.4 で撮れるか確かめる（release.bat minor で5枚撮れた） @done(26-12-12 07:40)
-    ✔ release.bat minor で 0.2.0+26.4 を作る（jar・zip・サムネイル・スクリーンショット。release.bat のサムネイルのパスで \t がタブになっていたのを直した） @done(26-12-12 07:40)
-    ✔ main に入れて、タグ v0.2.0 を付けて push する @done(26-12-12 07:38)
-    ✔ GitHub Releases に v0.2.0 を作って zip を付ける（v0.1.0 と違い、プレリリースにはしていない） @done(26-12-12 07:50)
-    ✔ Wiki の原稿 Docs/wiki/ と画像5枚を Wiki のリポジトリにコピーして push する @done(26-12-12 07:50)
-    ☐ 0.2.0 を投稿ページに出す（post-draft.md、zip、5枚、サムネイル）
 
-  追加機能（2026-12-12。設計書 決定 #74、ブランチ feature/hotbar-refill）:
-    ✔ ホットバーへの補充：手に持ったアイテムを使い切ったら、補充がオンのピッカーから同じアイテム（コンポーネントまで同じ）を1スタックまで補充する。ピッカーごとのオン／オフ（refill_hotbar、既定オフ）、設定画面の3行目に「補充」ボタン、ツールチップの行。Fabric API の「使う」イベントで手を覚え、ティックの終わりに空なら補充する（Mixin なし）。積み重ねられるものだけ（設計書 4.12、README、変更履歴、単体テスト・サーバー GameTest 5件・画面の文字の確認） @done(26-12-12 20:30)
-    ✔ 英語の「Match contents」を「Match inside」に短くする（3行目を2つのボタンに分けたら幅 100 に収まらなかった） @done(26-12-12 20:30)
-    ☐ 手動：runClient で補充を確かめる（ブロックを積む、松明、食べ物を食べ終わった時、エンダーパール、オフハンド、Q で捨てた時に補充しないこと、音の大きさ、マルチプレイ）
-    ☐ PR にしてマージする（ユーザーに言われてから）
+  公開:
+    ☐ 0.2.0 を投稿ページに出す（post-draft.md、zip、5枚、サムネイル。0.1.0 は投稿していない。投稿したら【日付】と【ソースコードのURL】を埋め、先頭に「公開済み」を書く）
     ☐ 公開の時：投稿の下書きの「できること」、zip の src/dist/README.txt、Wiki の原稿 Docs/wiki/（シュルカーピッカー・設定のボタンの表）に補充を足す。shots.bat で settings.png を撮り直す（3行目のボタンが2つになった）
-    ☐ 案：壊れた道具を同じ種類の道具に持ち替える（決定 #74 では入れなかった）
-
-  一括破壊で加工品を壊さない（2026-12-13。設計書 決定 #75、ブランチ feature/bulk-break-processed）:
-    ✔ 加工品のブロックタグ bulk_break_processed（板材・ハーフ・階段・壁・ドア・トラップドア・フェンス・レンガ・磨いた石・コンクリート・貯蔵ブロックなど）を作り、起点でも一緒に壊す側でも一括破壊しない。サーバー設定 bulkBreakProcessedAllowed（ブロックかアイテムの ID の一覧）に書いたものだけ一括破壊する。ServerConfigPayload で枠にも反映。YACL の一覧で編集（設計書・README・Wiki 原稿・変更履歴・単体テスト・サーバー GameTest processedBlocksAreSkipped） @done(26-12-13 16:50)
-    ☐ 手動：runClient で確かめる（斧で板材の家の壁・トラップドアが1つずつ壊れる、枠が出ない、YACL の「一括破壊する加工品」に minecraft:oak_planks を足すと一括で壊せる、マルチプレイで枠とサーバーの結果が合う）
-    ☐ 加工品のタグの中身をユーザーに見てもらう（貯蔵ブロック・レール・ランタン・銅のブロックを入れた。丸石・安山岩・砂岩・テラコッタは入れていない）
-    ✔ PR #2 にしてマージする（GitHub Actions の build が通ってから） @done(26-12-13 17:10)
     ☐ 公開の時：Wiki の原稿（一括破壊・設定）を Wiki のリポジトリにコピーして push する
 
-  版の付け方（26-12-04 にテンプレート ../_ModTemplate と同じにした。設計書 7.6・決定 #71）:
-    ✔ 版を 大.中.小+26.3 にし、公開の時だけ release.bat patch / minor / major で上げる。開発中は 0.1.1-dev.3+26.3 の形を自動で付ける。version.properties はやめた @done(26-12-04 15:00)
-
-  クワで苔の一括破壊（決定 #72）:
-    ✔ bulk_break_hoe に苔ブロック・苔のカーペット（薄灰色も）を足し、つながりの組 moss・pale_moss を作る。骨粉で増やした苔をまとめて回収できる @done(26-12-05 12:00)
-
-  設計:
-    ✔ 設計書を作る（Docs/設計書.md） @done(26-11-21 20:40)
-    ✔ 未決事項（設計書 11章）をユーザーと決める @done(26-11-21 21:30)
-    ✔ 設計の抜けを洗い出して決める（設計書 11.1 の #13〜#31） @done(26-11-21 21:22)
-    ✔ 26.3 の API と照合して設計を直す（設計書 0.4、決定 #33・#34） @done(26-11-21 22:00)
-      ✔ #1 登録方法 → 3つすべて（ブロック右クリック / バンドル式 / 設定画面の登録スロット） @done(26-11-21 21:30)
-      ✔ #2 返却先 → ブロックの面なら設置、空中ならインベントリ @done(26-11-21 21:30)
-      ✔ #3 フィルターが空 → すべて収納（設定項目なし） @done(26-11-21 21:30)
-      ✔ #4 照合 → 種類のみ。設定 matchComponents で厳密に @done(26-11-21 21:30)
-      ✔ #5 レシピ → ISI / RHR / ISI @done(26-11-21 21:30)
-      ✔ #6 中身画面を追加する @done(26-11-21 21:30)
-      ✔ #7 設定画面のボタンでピッカーごとにオン／オフ @done(26-11-21 21:30)
-      ✔ #9 パッケージ com.akf.shulkerpicker / グループ com.akf @done(26-11-21 21:30)
-
-  環境構築:
-    ✔ fabric-example-mod の雛形を Source/AkShulkerPickup に置く @done(26-11-21 21:00)
-    ✔ バージョン番号の自動化（build でパッチ、build -Prelease でマイナー。version.properties） @done(26-11-21 21:25)
-    ✔ 雛形の名前を書き換える：modid → ak_shulker_picker、com.example → com.akf.shulkerpicker、ExampleMod → AkShulkerPicker、rootProject.name → ak_shulker_picker、group → com.akf @done(26-11-21 21:53)
-    ✔ fabric.mod.json の name / description / authors / contact / license / icon を書き換える @done(26-11-21 21:53)
-    ✔ サンプルの Mixin（ExampleMixin, ExampleClientMixin）と、クライアント用の Mixin 設定（modid.client.mixins.json）を消す @done(26-11-21 21:53)
-    ✔ Mod Menu と YACL の 26.3 対応版を調べ、repositories と gradle.properties に書く（compileOnly / localRuntime） @done(26-11-21 21:53)
-    ✔ fabric.mod.json を書く（depends: fabric-api, minecraft, java / suggests: modmenu, yacl / entrypoints: main, client, modmenu） @done(26-11-21 21:53)
-    ✔ ./gradlew runClient で起動を確認する（クライアント GameTest で毎回起動している） @done(26-11-28 14:27)
-
-  アイテム:
-    ✔ ModDataComponents（stored_shulker, filter, paused）を登録する @done(26-11-21 21:53)
-    ✔ PickerData（コンポーネントの読み書きをまとめる） @done(26-11-21 21:53)
-    ✔ ShulkerPickerItem（スタック数 1）を登録し、クリエイティブタブに追加する @done(26-11-21 21:53)
-    ✔ canFitInsideContainerItems をいつも false にする（26.3 は ItemStack を受け取らないため。設計書 決定 #33） @done(26-11-21 21:53)
-    ✔ onDestroyed で登録シュルカーの中身を落とす（燃えたとき。設計書 9章） @done(26-11-21 21:53)
-    ✔ ツールチップ（登録状態、使用中スロット数、中身の上位5種類、オン／オフ、フィルター、注意書き） @done(26-11-21 21:53)
-    ✔ item model で3状態を切り替える（未登録 / 動作中 / 一時停止）。26.3 で has_component が使えるか確認する @done(26-11-21 21:53)
-    ✔ テクスチャを3種類作る @done(26-11-21 21:53)
-    ✔ レシピの JSON（ISI / RHR / ISI） @done(26-11-21 21:53)
-    ✔ レシピ本で解放する advancement（シュルカーボックスを手に入れたとき） @done(26-11-21 21:53)
-    ✔ 満杯の表示（設計書 4.1.2、決定 #38）：設計書を更新する @done(26-11-22 08:55)
-    ✔ 詰まり具合のバー（isBarVisible / getBarWidth / getBarColor。バンドルと同じ色） @done(26-11-22 08:55)
-    ✔ item model の条件 ak_shulker_picker:full をクライアントで登録し、満杯のアイコン shulker_picker_full に切り替える @done(26-11-22 08:55)
-    ✔ PickerData の詰まり具合と満杯の判定の単体テスト、アイコンとバーのクライアント GameTest @done(26-11-22 08:55)
-    ✔ 実際にプレイして、自動収納で満杯になったときにアイコンとバーが切り替わることを確かめる
-    ✔ 未登録のピッカーだけをシュルカーとバンドルに入れられるようにする（設計書 5.3、決定 #42）：設計書を更新する @done(26-11-22 19:20)
-    ✔ ShulkerBoxSlotMixin と BundleContentsMixin、B2 をその場で登録済みにしない判定、登録済みのピッカー入りのシュルカーだけ登録を拒む @done(26-11-22 19:20)
-    ✔ 入れ子の検索の単体テスト、シュルカーとバンドルへの出し入れのクライアント GameTest @done(26-11-22 19:20)
-    ✔ 未登録のピッカーをシュルカーの画面とバンドルに入れ、登録済みは入らないこと（サーバー GameTest pickerIntoShulkerScreenAndBundle で、実際のメニューのクリックで確認） @done(26-11-28 14:38)
-
-  登録と解除:
-    ✔ PickerRegistration.canRegister（シュルカーのタグ、未登録、ルートテーブルなし、ロックなし、中身にピッカーなし） @done(26-11-21 21:53)
-    ✔ W1：UseBlockCallback でシュルカーブロックを右クリックしたら登録する @done(26-11-21 21:53)
-    ✔ ブロックエンティティの中身、名前、ロックを ItemStack に移す（collectComponents） @done(26-11-21 21:53)
-    ✔ 中身を空にしてからブロックを消す（複製を防ぐ） @done(26-11-21 21:53)
-    ✔ ブロックのときだけの拒否条件（開いている、壊す権限がない） @done(26-11-21 21:53)
-    ✔ W2：登録済みのときのメッセージ @done(26-11-21 21:53)
-    ✔ W4：ブロックの面を Shift+右クリックしたら設置する（BlockItem#place）。置けなければインベントリへ @done(26-11-21 21:53)
-    ✔ W5：空中を Shift+右クリックしたらインベントリへ戻す（満杯ならドロップ） @done(26-11-21 21:53)
-    ✔ B1〜B5：バンドル式の操作（overrideStackedOnOther / overrideOtherStackedOnMe） @done(26-11-21 21:53)
-    ✔ 効果音とメッセージ @done(26-11-21 21:53)
-
-  自動収納:
-    ✔ ItemEntityMixin（playerTouch の HEAD）。26.3 のソースで注入先を確認する @done(26-11-21 21:53)
-    ✔ PickerFilter（空ならすべて、種類で照合、設定でコンポーネントまで照合） @done(26-11-21 21:53)
-    ✔ AutoCollector（重ねる → 空きスロット、あふれた分を次のピッカーへ回す） @done(26-11-21 21:53)
-    ✔ 一時停止中のピッカーと、画面を開いているピッカーを飛ばす @done(26-11-21 21:53)
-    ✔ take()、統計、エンティティを消すか減らす @done(26-11-21 21:53)
-    ✔ 複数のピッカーとオフハンドでの動作を確認する（サーバー GameTest slotOrderOffhandFirstAndPausedSkipped） @done(26-11-28 14:27)
-    ✔ 満杯のシュルカーの入れ替え（設計書 4.5.2、決定 #39。設定 swapFullShulker、アクションバーと音で知らせる） @done(26-11-22 11:26)
-    ✔ 入れ替えのオン／オフをピッカーごとにし、設定画面にボタンを追加（決定 #41。no_swap コンポーネント、Mod 設定 swapFullShulker は削除） @done(26-11-22 16:16)
-    ✔ 入れ替えの動作（メイン→ホットバー→オフハンドの順、インベントリが満杯でも動く、ほかのピッカーに空きがあれば入れ替えない、ボタンでオフにしたピッカーは入れ替えない）：サーバー GameTest で自動化 @done(26-11-28 14:27)
-
-  設定画面:
-    ✔ ExtendedMenuType と PickerMenuData（使った手とスロット番号） @done(26-11-21 21:53)
-    ✔ PickerMenuBase（スロットのロック、SWAP の入れ替え先の確認、stillValid は参照で比較、removed() でコンテナを返さない、開いているピッカーの判定） @done(26-11-21 21:53)
-    ✔ ShulkerPickerMenu（登録スロット、見本スロット ×9、プレイヤーインベントリ） @done(26-11-21 21:53)
-    ✔ RegisterSlot（シュルカーだけ、最大1個、置いたら登録、取り出したら解除） @done(26-11-21 21:53)
-    ✔ FilterSlot（コピーを置く、空にする、重複と禁止アイテムを弾く） @done(26-11-21 21:53)
-    ✔ LockedSlot（開くときに使ったピッカーのスロット） @done(26-11-21 21:53)
-    ✔ quickMoveStack（シュルカーは登録スロットへ、それ以外はフィルターへ） @done(26-11-21 21:53)
-    ✔ clickMenuButton（0：オン／オフ、1：中身画面を開く、2：満杯で入れ替え） @done(26-11-21 21:53)
-    ✔ 変わるたびにコンポーネントへ保存する @done(26-11-21 21:53)
-    ✔ ShulkerPickerScreen（ボタン、状態表示、「空ならすべて収納」の説明）と GUI テクスチャ @done(26-11-21 21:53)
-    ✔ 画面を 194 幅に広げ、右上のボタンを移す（設定画面は登録スロットの下の行、中身画面はタイトルの左。決定 #36） @done(26-11-22 08:05)
-    ✔ GUI テクスチャを作るスクリプト（tools/gen_gui_textures.py） @done(26-11-22 08:05)
-    ✔ アイテム一覧（検索欄つき。設計書 4.6.5、決定 #40）：空のカーソルで見本スロットをクリックして開く。別画面と横に表示を一覧のボタンと設定 itemListBeside で切り替え、SetFilterSamplePayload で送る @done(26-11-22 12:20)
-    ✔ クライアント GameTest：アイテム一覧の文字、配置、検索、選んだアイテムが見本スロットに入ること @done(26-11-22 12:20)
-    ✔ 日本語入力での検索：ひらがなとカタカナ、全角と半角をそろえて比べる（SearchText）。クライアント GameTest で確かめる @done(26-11-22 12:45)
-    ✔ ホイールとボタンでのスクロール、狭いウィンドウでは横に表示できないこと（クライアント GameTest ItemListClientGameTest） @done(26-11-28 14:38)
+  手で確かめる（runClient）:
+    ☐ 手動：runClient で補充を確かめる（ブロックを積む、松明、食べ物を食べ終わった時、エンダーパール、オフハンド、Q で捨てた時に補充しないこと、音の大きさ、マルチプレイ）
+    ☐ 手動：runClient で確かめる（斧で板材の家の壁・トラップドアが1つずつ壊れる、枠が出ない、YACL の「一括破壊する加工品」に minecraft:oak_planks を足すと一括で壊せる、マルチプレイで枠とサーバーの結果が合う）
+    ☐ 要確認：runClient で実際に遊んで確かめる（設定画面・中身画面・アイテム一覧・一括破壊・キーボードでスロットを移る 26.4 の新しい操作でピッカーを動かせないこと） @テスト
     ☐ 手動：IME での日本語入力（変換中の表示、確定後の検索）
-
-  中身画面:
-    ✔ PickerContentsMenu（27スロット、ShulkerBoxSlot と同じルール、変わるたびに CONTAINER へ書き戻す） @done(26-11-21 21:53)
-    ✔ clickMenuButton（0：設定画面へ戻る） @done(26-11-21 21:53)
-    ✔ PickerContentsScreen（独自テクスチャ picker_contents.png、タイトルはシュルカーの名前）と GUI テクスチャ @done(26-11-21 21:53)
-    ✔ 開く音と閉じる音 @done(26-11-21 21:53)
-
-  設定と連携:
-    ✔ ModConfig（Gson、config/ak_shulker_picker.json。enabled / matchComponents / showTooltipContents。壊れていたら既定値で動かし、上書きしない） @done(26-11-21 21:53)
-    ✔ /ak_shulker_picker reload コマンド（権限レベル 2） @done(26-11-21 21:53)
-    ✔ ServerConfigPayload（参加時と設定変更時に送る）と ClientServerConfig。ツールチップに「サーバー設定で無効」を出す @done(26-11-21 21:53)
-    ✔ ModMenuIntegration（YACL があるかを確認する） @done(26-11-21 21:53)
-    ✔ YaclConfigScreen @done(26-11-21 21:53)
-    ✔ 3通りで起動を確認する：両方なし / Mod Menu だけ / 両方あり（./gradlew runClientGameTest -Pcompat=none / modmenu / all で、クライアント GameTest がすべて通る） @done(26-11-28 14:27)
-    ✔ Mod Menu だけのとき設定画面のファクトリーが null を返す（＝設定ボタンが無効）、両方あれば YACL の画面が開く（クライアント GameTest CompatClientGameTest を3通りで実行） @done(26-11-28 14:34)
-
-  ローカライズ:
-    ✔ en_us.json @done(26-11-21 21:53)
-    ✔ ja_jp.json @done(26-11-21 21:53)
-
-  テスト:
-    ✔ クライアント GameTest の実行環境（fabricApi.configureTests、src/gametest、./gradlew runClientGameTest） @done(26-11-22 08:05)
-    ✔ クライアント GameTest：英語と日本語で画面の文字が収まること、右上にボタンが無いこと、スクリーンショット（決定 #37） @done(26-11-22 08:05)
-    ✔ 翻訳ファイルの単体テスト（キー、形、引数が英語と日本語でそろっている） @done(26-11-22 08:05)
-    ✔ サーバー側の GameTest を有効にする（configureTests の enableGameTests） @done(26-11-28 14:27)
-    ✔ PickerFilter と AutoCollector の単体テスト（空フィルター、一時停止、画面を開いているときの除外を含む） @done(26-11-21 21:53)
-    ✔ サーバー GameTest（PickerServerGameTests）：ブロックからの登録、W4 の設置、W5 の返却、自動収納、満杯と入れ替え、オフハンドの順、一時停止、画面を開いているあいだ、B1〜B5、一括破壊のドロップがピッカーに入る @done(26-11-28 14:27)
     ☐ 手動：バンドル式の操作 B1〜B5 の手ざわり（音、カーソルの見た目）。動作そのものはサーバー GameTest bundleStyleOperations で確認済み
-    ✔ 設定画面と中身画面の操作：登録スロット、見本スロット（置く・重複・Shift+クリックで消す）、Shift+クリックの振り分け、ボタン、ロック、閉じても複製しない、stillValid（サーバー GameTest PickerMenuGameTests）。画面を開いているあいだ自動収納が止まること（openScreenPausesThatPicker） @done(26-11-28 14:34)
     ☐ 手動：設定画面と中身画面を実際のマウスで触った手ざわり（見た目はクライアント GameTest のスクリーンショットで確認済み）
-    ✔ ワールドを読み込み直したあとも残ること（クライアント GameTest PersistenceClientGameTest。一括破壊は入り直すとオフになることも確認） @done(26-11-28 14:27)
     ☐ 手動：専用サーバーに別のクライアントから接続して確かめる（専用サーバーでの起動と動作は ./gradlew runGameTest で確認済み。run/eula.txt はまだ false のまま）
-
-  一括破壊（設計書 4.11、決定 #43）:
-    ✔ 設計書に一括破壊を書く（4.11、5.4、7章、8章、9〜11章） @done(26-11-28 13:37)
-    ✔ 一括破壊の見直し（決定 #50：キーは G の1つ、壊し方と範囲は設定、スニーク中の動き、枠、硬さの差）を設計書に書く @done(26-11-28 13:45)
-    ✔ H キーで壊し方の候補を切り替える形に直す（決定 #50） @done(26-11-28 13:46)
-    ✔ 壊し方「範囲内のつながり」（connected_area）を設計書に足す（決定 #51） @done(26-11-28 13:47)
-    ✔ 何層もまとめて掘る候補（ツルハシに 3×3×3・5×5×5）と上限の既定 125 を設計書に書く（決定 #52） @done(26-11-28 13:49)
-    ✔ 範囲をマス目で決める設定画面と起点の位置を設計書に書く（4.11.8、決定 #53・#54） @done(26-11-28 13:54)
-    ✔ 既定のキー G / H / J がバニラとぶつからないか確かめる（11.2 #45。GameTest で本物のキーを押して確認） @done(26-11-28 14:18)
-    ✔ オン／オフの既定のキーを G（クイックアクションと同じ）から V に変える（決定 #56） @done(26-11-28 18:19)
-    ✔ つながりの組：タグ bulk_break_group/*（鉱石8・木13）と BulkBreakRules.sameGroup、クライアント GameTest（決定 #55） @done(26-11-28 18:19)
-    ✔ 斧で葉は壊さないと決める（決定 #57。クライアント GameTest で葉が残ることを確認） @done(26-11-28 18:19)
-    ✔ 設計書 4.11.5 に、音付きは最初の4ブロックだけにすること（SOUND_LIMIT）を書く @done(26-11-28 18:19)
-    ✔ ToolKind、BulkShape、BulkBreakRules、BulkBreakTargets（つながり・範囲・範囲内のつながり。ワールドに依存しない形）と単体テスト @done(26-11-28 14:15)
-    ✔ ModConfig に bulkBreakEnabled / MaxBlocks / GatherDrops / HardnessMargin / Sneak / Preview と道具ごとの bulkBreakPickaxe・Shovel・Axe（候補 1〜5個と selected。範囲は cells と depth）を足す（範囲外と知らない値の扱い） @done(26-11-28 14:15)
-    ✔ BulkBreakModePayload と BulkBreakState（切断で消す）、ServerConfigPayload に bulkBreakEnabled / MaxBlocks / HardnessMargin を足す @done(26-11-28 14:15)
-    ✔ BulkBreakHandler（BEFORE / AFTER / CANCELED、処理中の印、止める条件、自分へのパーティクル） @done(26-11-28 14:15)
-    ✔ DropGatherer（ENTITY_LOAD で覚え、足元へ移す。ティックの終わりに捨てる） @done(26-11-28 14:15)
-    ✔ 除外タグ bulk_break_excluded.json @done(26-11-28 14:15)
-    ✔ クライアント：BulkBreakKeys、ClientBulkBreakState、BulkBreakHud、アクションバーの表示 @done(26-11-28 14:15)
-    ✔ クライアント：BulkBreakSettingsScreen（道具のタブ、候補、壊し方、9×9 のマス目とドラッグ、右クリックで起点を移す、奥行きのゲージ、壊す数）とクライアント GameTest @done(26-11-28 14:15)
-    ✔ クライアント：BulkBreakPreview（枠。バニラの1ティックごとの Gizmo で描く。変わったときだけ求め直す） @done(26-11-28 14:15)
-    ✔ 翻訳キー（key / hud / bulk_shape / message）を en_us と ja_jp に足し、翻訳ファイルのテストに key.category の例外を足す @done(26-11-28 14:15)
-    ✔ YACL の設定画面に一括破壊の項目を足す（壊し方を編集ボタン、スニーク中の動き、枠、上限、硬さの差、ドロップ。保存したらサーバーへ送る） @done(26-11-28 14:15)
-    ✔ クライアント GameTest（BulkBreakClientGameTest）：設定画面の文字と配置、マス目のクリック、状態の送信、HUD、枠、実際に壊した数、耐久値と壊れる手前で止まる、チェストと黒曜石を巻き込まない、スニーク、つながり、ドロップが足元に集まる @done(26-11-28 14:15)
-    ✔ 一括破壊したら、アイテムはそのままドロップさせる（自動的に拾わない）：bulkBreakGatherDrops の既定を false に（決定 #58）。サーバー GameTest bulkBreakDropsStayWhereBroken @done(26-11-28 18:27)
     ☐ 手動：一括破壊の見た目と手ざわり（枠の見やすさ、パーティクルと音、木・鉱脈・建材の壁、マルチプレイでほかのプレイヤーから見た様子）。キー（V / H）、HUD、スニーク中の動き3通り、枠の数、壊した数と耐久値はクライアント GameTest で確認済み
-
-  追加機能（2026-11-29。設計書 決定 #59〜#61）:
-    ✔ 設計書を更新する（4.5.1、4.5.3、4.6、4.6.3、4.11.2・4.11.3・4.11.8・4.11.9、5.1、5.4、9章、11.1） @done(26-11-29 12:30)
-    ✔ フィルターの除外モード：filter_exclude コンポーネント、PickerFilter の判定、設定画面のボタン（ID 3。2行目を「入れ替え」と「除外」に分ける）、見出しとツールチップ @done(26-11-29 12:30)
-    ✔ 満杯の知らせ：拾う処理で埋まり、入れ替えもできないときだけアクションバーと音（BUNDLE_INSERT_FAIL）で1回知らせる @done(26-11-29 12:30)
-    ✔ クワでの一括収穫：ToolKind.HOE、タグ bulk_harvest、育ちきった判定（age が最大）、いつも水平の面、age 0 で植え直し（種はドロップ → インベントリ） @done(26-11-29 12:30)
-    ✔ 一括破壊の設定画面のタブを4つにする（幅 62） @done(26-11-29 12:30)
-    ✔ 単体テスト（PickerFilterTest の除外モード、BulkBreakRulesTest、ModConfigTest のクワの既定）、サーバー GameTest（excludeFilterCollectsEverythingElse、fullNoticeOnlyWhenNoRoomAndNoSwap、hoeHarvestsAndReplants）、クライアント GameTest（除外ボタンと見出しの文字、2c のスクリーンショット） @done(26-11-29 12:30)
-    ✔ README を更新する @done(26-11-29 12:30)
     ☐ 手動：満杯の知らせの音とメッセージの見え方、クワでの収穫の手ざわり（枠、植え直し、ネザーウォートとカカオ）
-
-  追加機能（2026-11-29。設計書 決定 #62）:
-    ✔ クワで葉を一括破壊：タグ bulk_break_hoe（既定は #minecraft:leaves）、起点が葉なら普通の一括破壊（向きは見ている向き、作物は巻き込まない） @done(26-11-29 14:40)
-    ✔ サーバー GameTest（hoeBreaksConnectedLeaves） @done(26-11-29 14:40)
     ☐ 手動：クワのつながりで木の葉をまとめて壊す手ざわり（枠、上限）
-
-  テストの追加（2026-11-29）:
-    ✔ サーバー GameTest：登録をはじく場合（registerFromBlockRefusals：ロック付き・開いている途中・登録済みのピッカー入り（じかに・バンドルの中）・ルートテーブル付きはブロックも中身も残る、未登録のピッカー入りは登録できる、登録済みのピッカーでは何も変わらない）、共通の判定（registrationCheckWithPickers）、見本のパケットの確かめ（filterSamplePayloadIsChecked）、燃えると中身だけ落ちる（burningPickerDropsOnlyContents）、enabled = false で自動収納しない（disabledConfigStopsCollecting）、/ak_shulker_picker reload と壊れたファイル（reloadCommand）。runGameTest 31件とも通った @done(26-11-29 17:31)
     ☐ 手動：観戦モードで見本のパケットが無視されること（GameTest の仮のプレイヤーはクリエイティブのままでゲームモードを変えられない）
-    ✔ 自動テストの一覧（Docs/自動テスト一覧.md）を作り、すべて実行する。クライアント GameTest の openSettings / openContents が前の画面が閉じる前に進むことがあったのを直す @done(26-11-30 19:15)
-    ✔ 足りなかった自動テストを足す：W3・W6、W4 で置けないとき、W4・W5 でインベントリが満杯のとき（サバイバル・クリエイティブ）、設定画面と中身画面の行き来、レシピと実績、拾った数の統計、ツールチップ（TooltipClientGameTest）、切断で一括破壊の状態が消えること。runGameTest 41件、クライアント GameTest 3通りとも通った @done(26-11-30 19:50)
-    ✔ 直す：クリエイティブでインベントリが満杯のとき、W4・W5 で返したシュルカーが中身ごと消えていた（Inventory#add → placeItemBackInInventory） @done(26-11-30 19:50)
 
-  テストの追加（2026-12-02）:
-    ✔ HUD の位置を BulkBreakHudLayout に分けて単体テストにする（アクションバー・アイテム名・ホットバーと重ならない、真ん中、画面より広い文字が左にはみ出さない）。はみ出していたのを直す @done(26-12-02 20:30)
-    ✔ 単体テスト：SneakModeTest、BulkBreakTagFilesTest（タグのファイルの項目が実在する）、PayloadCodecTest、BulkBreakRulesTest に上限の丸め（NaN を含む）、SearchTextTest（クライアント GameTest から移す。test に client の出力を足す） @done(26-12-02 20:30)
-    ✔ サーバー GameTest BulkBreakRulesGameTests：道具の種類、起点の条件、硬さの差の境界、つながりの組、組のタグが重ならないこと。単体90件・サーバー46件・クライアント3通りとも通った @done(26-12-02 20:30)
-
-  追加機能（2026-11-29。設計書 決定 #63）:
-    ✔ 一括破壊がオンのあいだはいつも HUD を出す（道具を持っていないときは「一括：オン」を灰色で。場所は今と同じホットバーの左）。翻訳キー hud.bulk_break_on、クライアント GameTest（checkHudWithoutTool） @done(26-11-29 18:20)
-
-  追加機能（2026-11-30。設計書 決定 #64）:
-    ✔ HUD の文字を「一括：」から「一括破壊：」に変える（ja_jp / en_us の hud.*、設計書、README、投稿の下書き） @done(26-11-30 21:00)
-    ✔ shots.bat でスクリーンショット bulk_break.png を撮り直す @done(26-12-04 08:08)
-
-  追加機能（2026-12-01。設計書 決定 #65）:
-    ✔ HUD をホットバーの左からホットバーの上の真ん中（アクションバーの1行上）に移す（設計書、README） @done(26-12-01 20:25)
-
-  CI（2026-12-02）:
-    ✔ ワークフローがリポジトリのルートに無く、GitHub Actions が一度も動いていなかったのを直す：Source/AkShulkerPickup/.github から .github/workflows/build.yml へ移し、working-directory を Source/AkShulkerPickup に @done(26-12-02 20:40)
-    ✔ CI では版番号を上げない（-Pci。設計書 7.6）。build のあとに runGameTest も動かし、失敗しても jar とテストのレポートを残す @done(26-12-02 20:40)
-    ✔ .gitattributes の gradlew の LF 指定が Source/AkShulkerPickup/gradlew に効いていなかったのを足す @done(26-12-02 20:40)
-    ☐ push して GitHub Actions が通ることを確かめる
+  決めること:
+    ☐ 加工品のタグの中身をユーザーに見てもらう（貯蔵ブロック・レール・ランタン・銅のブロックを入れた。丸石・安山岩・砂岩・テラコッタは入れていない）
     ☐ クライアント GameTest も CI で動かすか決める（xvfb が要る。3通りの compat で時間がかかる）
 
-  追加機能（2026-12-03。設計書 決定 #66）:
-    ✔ 一括破壊はシュルカーピッカー（未登録でもよい）をインベントリかオフハンドに持っているときだけにする。設定 bulkBreakRequirePicker（既定 true）、HUD の「一括破壊：ピッカーが必要」、ServerConfigPayload に追加（設計書、README、投稿の下書き） @done(26-12-03 00:00)
-
-  追加機能（2026-12-03。設計書 決定 #67）:
-    ✔ ハサミで一括破壊する：道具の種類 SHEARS（葉・羊毛・ツタ・ヒカリゴケ・クモの巣。タグ bulk_break_shears をブロックとアイテムに追加）、既定の候補 つながり → 3×3×1 → 5×5×5、設定 bulkBreakShears、設定画面のタブを5つに（設計書、README、投稿の下書き、テスト） @done(26-12-03 21:22)
-
-  追加機能（2026-12-03。設計書 決定 #68〜#70）:
-    ✔ 満杯が近いことの知らせ：詰まり具合が設定 nearFullThreshold（既定 0.9、0 で無効）をまたいだら1回、アクションバーと高めの音で知らせる。入れ替えの準備があれば出さない（設計書 4.5.4、README、YACL、テスト） @done(26-12-03 21:50)
-    ✔ 「中身に合わせる」：ピッカーごとのオン／オフ（match_contents）。シュルカーに入っているアイテムも見本として扱い、除外と組み合わせられる。空のあいだはオフと同じ。設定画面にボタンの3行目を足し、ボタンの高さを 18 にして 194×240 に（設計書 4.5.1・4.6.3、テクスチャ、README、テスト） @done(26-12-03 21:50)
-    ✔ タグのフィルター：アイテム一覧で「#」から検索するとタグが出て、見本に置ける（代表のアイテム＋filter_tag コンポーネント、右上に #）。SetFilterSamplePayload にタグを追加（設計書 4.6.2・4.6.5・8章、README、投稿の下書き、テスト） @done(26-12-03 21:50)
-    ✔ shots.bat でスクリーンショット settings.png を撮り直す（設定画面にボタンの3行目が増えた） @done(26-12-04 08:08)
-
-  リリース（2026-12-04）:
-    ✔ ./gradlew build -Prelease で 0.1.0 を作り、shots.bat で投稿用のスクリーンショット5枚を撮り直す @done(26-12-04 08:08)
-    ☐ 公開する：Docs/release/post-draft.md の本文と ak_shulker_picker-0.1.0.jar・5枚をクラフターズコロニーに投稿し、【日付】と【ソースコードのURL】を埋め、先頭に「公開済み」を書く
+  26.4 と他の Mod:
+    ☐ Mod Menu の 26.4 向け正式版（22.0.0）が出たら上げる（2026-12-12 は rc.1 まで）
 
   追加の案（2026-12-02。どれも未決。進めるときは先に設計書 11章に書いて決める）:
     自動収納・ピッカー:
       ☐ 手動でしまう：設定画面のボタンかキーで、インベントリにあるアイテムのうちフィルターに合うものをまとめてシュルカーへ移す（拾ったもの以外：登録前に持っていた分、作業台で作った分、取引した分、あふれた分）
-      ✔ ホットバーへの補充 → 2026-12-12 に入れた（上の「追加機能（2026-12-12。設計書 決定 #74）」） @done(26-12-12 20:30)
       ☐ 中身画面の並べ替えボタン（種類ごとにまとめる）
       ☐ ゴミ箱モード（慎重に）：フィルターに合うものを拾ったら消す。ピッカーごとの明示的なオン／オフとツールチップの警告が必要
+      ☐ 案：壊れた道具を同じ種類の道具に持ち替える（決定 #74 では入れなかった）
     一括破壊:
       ☐ 鉱石だけはいつもつながり：範囲で掘っていても、起点が鉱石なら鉱脈ごと掘る（設定でオン／オフ）
       ☐ クワの収穫対象を広げる：カボチャとスイカ（茎は残す）、サトウキビと竹（一番下は残す）、スイートベリー。age 以外の判定が要る
@@ -259,8 +43,176 @@ Ak Shulker Picker:
       ☐ インベントリ整理系 Mod との相性の確認：Inventory Profiles Next や Mouse Tweaks で、ロック中のピッカーが動かないか、複製しないか
       ☐ リリースの自動化：タグを push したら jar と変更履歴を GitHub Releases（必要なら Modrinth）に上げる
 
-  リリース:
-    ✔ README.md を書く（機能、操作方法、レシピ、依存 Mod、Mod を外すとピッカーと中身が消えるという注意）：入れ替え、アイテム一覧、一括破壊、設定、テストのコマンドを追記 @done(26-11-28 14:27)
-    ✔ ライセンスを LGPL 2.1 にそろえる（fabric.mod.json の license を LGPL-2.1-only にし、jar に LICENSE が入っていなかったのを直す） @done(26-11-28 18:12)
-    ✔ アイコン（assets/ak_shulker_picker/icon.png） @done(26-11-21 21:53)
-    ✔ ビルドした jar を確認する（Mod Menu と YACL が同梱されていないこと） @done(26-11-21 21:53)
+Archive:
+  ✔ 版を 26.4 にする（Fabric API 0.169.2+26.4・YACL 3.9.11+26.4-fabric・Mod Menu 22.0.0-beta.2・fabric.mod.json ~26.4） @done(26-12-09 10:30) @project(Minecraft 26.4 への移行)
+  ✔ コードを 26.4 の書き方に直す（Slot.Section、画面の描画の引数、SlotWidget のツールチップと印、画面と item model の条件をクライアントのレジストリへ、コマンドの権限） @done(26-12-09 10:40) @project(Minecraft 26.4 への移行)
+  ✔ アイテム一覧を横に出した時に、設定画面のスロットの中身が左にずれて描かれるのを直す（updateScreenPositions）。スロットの位置と見本スロットのツールチップのテストを足した @done(26-12-09 10:50) @project(Minecraft 26.4 への移行)
+  ✔ GameTest を直す（コマンドの結果はコールバックで受け取る、仮のプレイヤーの頭の向きをそろえる、SlotGroup をボタンと見ない、クライアントは OpenGL で動かす） @done(26-12-09 10:50) @project(Minecraft 26.4 への移行)
+  ✔ YACL を 26.4 正式版向けの 3.9.12+26.4-fabric に、Mod Menu を 22.0.0-rc.1 に上げる（ビルド・テスト・クライアント GameTest が通った） @done(26-12-12 07:45) @project(Minecraft 26.4 への移行)
+  ✔ shots.bat（投稿ページのスクリーンショット）が 26.4 で撮れるか確かめる（release.bat minor で5枚撮れた） @done(26-12-12 07:40) @project(Minecraft 26.4 への移行)
+  ✔ release.bat minor で 0.2.0+26.4 を作る（jar・zip・サムネイル・スクリーンショット。release.bat のサムネイルのパスで \t がタブになっていたのを直した） @done(26-12-12 07:40) @project(Minecraft 26.4 への移行)
+  ✔ main に入れて、タグ v0.2.0 を付けて push する @done(26-12-12 07:38) @project(Minecraft 26.4 への移行)
+  ✔ GitHub Releases に v0.2.0 を作って zip を付ける（v0.1.0 と違い、プレリリースにはしていない） @done(26-12-12 07:50) @project(Minecraft 26.4 への移行)
+  ✔ Wiki の原稿 Docs/wiki/ と画像5枚を Wiki のリポジトリにコピーして push する @done(26-12-12 07:50) @project(Minecraft 26.4 への移行)
+  ✔ ホットバーへの補充：手に持ったアイテムを使い切ったら、補充がオンのピッカーから同じアイテム（コンポーネントまで同じ）を1スタックまで補充する。ピッカーごとのオン／オフ（refill_hotbar、既定オフ）、設定画面の3行目に「補充」ボタン、ツールチップの行。Fabric API の「使う」イベントで手を覚え、ティックの終わりに空なら補充する（Mixin なし）。積み重ねられるものだけ（設計書 4.12、README、変更履歴、単体テスト・サーバー GameTest 5件・画面の文字の確認） @done(26-12-12 20:30) @project(追加機能)
+  ✔ 英語の「Match contents」を「Match inside」に短くする（3行目を2つのボタンに分けたら幅 100 に収まらなかった） @done(26-12-12 20:30) @project(追加機能)
+  ✔ PR #1 にしてマージする（ユーザーに言われてから） @done(26-12-13 12:14) @project(追加機能)
+  ✔ 加工品のブロックタグ bulk_break_processed（板材・ハーフ・階段・壁・ドア・トラップドア・フェンス・レンガ・磨いた石・コンクリート・貯蔵ブロックなど）を作り、起点でも一緒に壊す側でも一括破壊しない。サーバー設定 bulkBreakProcessedAllowed（ブロックかアイテムの ID の一覧）に書いたものだけ一括破壊する。ServerConfigPayload で枠にも反映。YACL の一覧で編集（設計書・README・Wiki 原稿・変更履歴・単体テスト・サーバー GameTest processedBlocksAreSkipped） @done(26-12-13 16:50) @project(一括破壊で加工品を壊さない)
+  ✔ PR #2 にしてマージする（GitHub Actions の build が通ってから） @done(26-12-13 17:10) @project(一括破壊で加工品を壊さない)
+  ✔ 版を 大.中.小+26.3 にし、公開の時だけ release.bat patch / minor / major で上げる。開発中は 0.1.1-dev.3+26.3 の形を自動で付ける。version.properties はやめた @done(26-12-04 15:00) @project(版の付け方)
+  ✔ bulk_break_hoe に苔ブロック・苔のカーペット（薄灰色も）を足し、つながりの組 moss・pale_moss を作る。骨粉で増やした苔をまとめて回収できる @done(26-12-05 12:00) @project(クワで苔の一括破壊)
+  ✔ 設計書を作る（Docs/設計書.md） @done(26-11-21 20:40) @project(設計)
+  ✔ 未決事項（設計書 11章）をユーザーと決める @done(26-11-21 21:30) @project(設計)
+  ✔ 設計の抜けを洗い出して決める（設計書 11.1 の #13〜#31） @done(26-11-21 21:22) @project(設計)
+  ✔ 26.3 の API と照合して設計を直す（設計書 0.4、決定 #33・#34） @done(26-11-21 22:00) @project(設計)
+    ✔ #1 登録方法 → 3つすべて（ブロック右クリック / バンドル式 / 設定画面の登録スロット） @done(26-11-21 21:30)
+    ✔ #2 返却先 → ブロックの面なら設置、空中ならインベントリ @done(26-11-21 21:30)
+    ✔ #3 フィルターが空 → すべて収納（設定項目なし） @done(26-11-21 21:30)
+    ✔ #4 照合 → 種類のみ。設定 matchComponents で厳密に @done(26-11-21 21:30)
+    ✔ #5 レシピ → ISI / RHR / ISI @done(26-11-21 21:30)
+    ✔ #6 中身画面を追加する @done(26-11-21 21:30)
+    ✔ #7 設定画面のボタンでピッカーごとにオン／オフ @done(26-11-21 21:30)
+    ✔ #9 パッケージ com.akf.shulkerpicker / グループ com.akf @done(26-11-21 21:30)
+  ✔ fabric-example-mod の雛形を Source/AkShulkerPickup に置く @done(26-11-21 21:00) @project(環境構築)
+  ✔ バージョン番号の自動化（build でパッチ、build -Prelease でマイナー。version.properties） @done(26-11-21 21:25) @project(環境構築)
+  ✔ 雛形の名前を書き換える：modid → ak_shulker_picker、com.example → com.akf.shulkerpicker、ExampleMod → AkShulkerPicker、rootProject.name → ak_shulker_picker、group → com.akf @done(26-11-21 21:53) @project(環境構築)
+  ✔ fabric.mod.json の name / description / authors / contact / license / icon を書き換える @done(26-11-21 21:53) @project(環境構築)
+  ✔ サンプルの Mixin（ExampleMixin, ExampleClientMixin）と、クライアント用の Mixin 設定（modid.client.mixins.json）を消す @done(26-11-21 21:53) @project(環境構築)
+  ✔ Mod Menu と YACL の 26.3 対応版を調べ、repositories と gradle.properties に書く（compileOnly / localRuntime） @done(26-11-21 21:53) @project(環境構築)
+  ✔ fabric.mod.json を書く（depends: fabric-api, minecraft, java / suggests: modmenu, yacl / entrypoints: main, client, modmenu） @done(26-11-21 21:53) @project(環境構築)
+  ✔ ./gradlew runClient で起動を確認する（クライアント GameTest で毎回起動している） @done(26-11-28 14:27) @project(環境構築)
+  ✔ ModDataComponents（stored_shulker, filter, paused）を登録する @done(26-11-21 21:53) @project(アイテム)
+  ✔ PickerData（コンポーネントの読み書きをまとめる） @done(26-11-21 21:53) @project(アイテム)
+  ✔ ShulkerPickerItem（スタック数 1）を登録し、クリエイティブタブに追加する @done(26-11-21 21:53) @project(アイテム)
+  ✔ canFitInsideContainerItems をいつも false にする（26.3 は ItemStack を受け取らないため。設計書 決定 #33） @done(26-11-21 21:53) @project(アイテム)
+  ✔ onDestroyed で登録シュルカーの中身を落とす（燃えたとき。設計書 9章） @done(26-11-21 21:53) @project(アイテム)
+  ✔ ツールチップ（登録状態、使用中スロット数、中身の上位5種類、オン／オフ、フィルター、注意書き） @done(26-11-21 21:53) @project(アイテム)
+  ✔ item model で3状態を切り替える（未登録 / 動作中 / 一時停止）。26.3 で has_component が使えるか確認する @done(26-11-21 21:53) @project(アイテム)
+  ✔ テクスチャを3種類作る @done(26-11-21 21:53) @project(アイテム)
+  ✔ レシピの JSON（ISI / RHR / ISI） @done(26-11-21 21:53) @project(アイテム)
+  ✔ レシピ本で解放する advancement（シュルカーボックスを手に入れたとき） @done(26-11-21 21:53) @project(アイテム)
+  ✔ 満杯の表示（設計書 4.1.2、決定 #38）：設計書を更新する @done(26-11-22 08:55) @project(アイテム)
+  ✔ 詰まり具合のバー（isBarVisible / getBarWidth / getBarColor。バンドルと同じ色） @done(26-11-22 08:55) @project(アイテム)
+  ✔ item model の条件 ak_shulker_picker:full をクライアントで登録し、満杯のアイコン shulker_picker_full に切り替える @done(26-11-22 08:55) @project(アイテム)
+  ✔ PickerData の詰まり具合と満杯の判定の単体テスト、アイコンとバーのクライアント GameTest @done(26-11-22 08:55) @project(アイテム)
+  ✔ 実際にプレイして、自動収納で満杯になったときにアイコンとバーが切り替わることを確かめる @project(アイテム)
+  ✔ 未登録のピッカーだけをシュルカーとバンドルに入れられるようにする（設計書 5.3、決定 #42）：設計書を更新する @done(26-11-22 19:20) @project(アイテム)
+  ✔ ShulkerBoxSlotMixin と BundleContentsMixin、B2 をその場で登録済みにしない判定、登録済みのピッカー入りのシュルカーだけ登録を拒む @done(26-11-22 19:20) @project(アイテム)
+  ✔ 入れ子の検索の単体テスト、シュルカーとバンドルへの出し入れのクライアント GameTest @done(26-11-22 19:20) @project(アイテム)
+  ✔ 未登録のピッカーをシュルカーの画面とバンドルに入れ、登録済みは入らないこと（サーバー GameTest pickerIntoShulkerScreenAndBundle で、実際のメニューのクリックで確認） @done(26-11-28 14:38) @project(アイテム)
+  ✔ PickerRegistration.canRegister（シュルカーのタグ、未登録、ルートテーブルなし、ロックなし、中身にピッカーなし） @done(26-11-21 21:53) @project(登録と解除)
+  ✔ W1：UseBlockCallback でシュルカーブロックを右クリックしたら登録する @done(26-11-21 21:53) @project(登録と解除)
+  ✔ ブロックエンティティの中身、名前、ロックを ItemStack に移す（collectComponents） @done(26-11-21 21:53) @project(登録と解除)
+  ✔ 中身を空にしてからブロックを消す（複製を防ぐ） @done(26-11-21 21:53) @project(登録と解除)
+  ✔ ブロックのときだけの拒否条件（開いている、壊す権限がない） @done(26-11-21 21:53) @project(登録と解除)
+  ✔ W2：登録済みのときのメッセージ @done(26-11-21 21:53) @project(登録と解除)
+  ✔ W4：ブロックの面を Shift+右クリックしたら設置する（BlockItem#place）。置けなければインベントリへ @done(26-11-21 21:53) @project(登録と解除)
+  ✔ W5：空中を Shift+右クリックしたらインベントリへ戻す（満杯ならドロップ） @done(26-11-21 21:53) @project(登録と解除)
+  ✔ B1〜B5：バンドル式の操作（overrideStackedOnOther / overrideOtherStackedOnMe） @done(26-11-21 21:53) @project(登録と解除)
+  ✔ 効果音とメッセージ @done(26-11-21 21:53) @project(登録と解除)
+  ✔ ItemEntityMixin（playerTouch の HEAD）。26.3 のソースで注入先を確認する @done(26-11-21 21:53) @project(自動収納)
+  ✔ PickerFilter（空ならすべて、種類で照合、設定でコンポーネントまで照合） @done(26-11-21 21:53) @project(自動収納)
+  ✔ AutoCollector（重ねる → 空きスロット、あふれた分を次のピッカーへ回す） @done(26-11-21 21:53) @project(自動収納)
+  ✔ 一時停止中のピッカーと、画面を開いているピッカーを飛ばす @done(26-11-21 21:53) @project(自動収納)
+  ✔ take()、統計、エンティティを消すか減らす @done(26-11-21 21:53) @project(自動収納)
+  ✔ 複数のピッカーとオフハンドでの動作を確認する（サーバー GameTest slotOrderOffhandFirstAndPausedSkipped） @done(26-11-28 14:27) @project(自動収納)
+  ✔ 満杯のシュルカーの入れ替え（設計書 4.5.2、決定 #39。設定 swapFullShulker、アクションバーと音で知らせる） @done(26-11-22 11:26) @project(自動収納)
+  ✔ 入れ替えのオン／オフをピッカーごとにし、設定画面にボタンを追加（決定 #41。no_swap コンポーネント、Mod 設定 swapFullShulker は削除） @done(26-11-22 16:16) @project(自動収納)
+  ✔ 入れ替えの動作（メイン→ホットバー→オフハンドの順、インベントリが満杯でも動く、ほかのピッカーに空きがあれば入れ替えない、ボタンでオフにしたピッカーは入れ替えない）：サーバー GameTest で自動化 @done(26-11-28 14:27) @project(自動収納)
+  ✔ ExtendedMenuType と PickerMenuData（使った手とスロット番号） @done(26-11-21 21:53) @project(設定画面)
+  ✔ PickerMenuBase（スロットのロック、SWAP の入れ替え先の確認、stillValid は参照で比較、removed() でコンテナを返さない、開いているピッカーの判定） @done(26-11-21 21:53) @project(設定画面)
+  ✔ ShulkerPickerMenu（登録スロット、見本スロット ×9、プレイヤーインベントリ） @done(26-11-21 21:53) @project(設定画面)
+  ✔ RegisterSlot（シュルカーだけ、最大1個、置いたら登録、取り出したら解除） @done(26-11-21 21:53) @project(設定画面)
+  ✔ FilterSlot（コピーを置く、空にする、重複と禁止アイテムを弾く） @done(26-11-21 21:53) @project(設定画面)
+  ✔ LockedSlot（開くときに使ったピッカーのスロット） @done(26-11-21 21:53) @project(設定画面)
+  ✔ quickMoveStack（シュルカーは登録スロットへ、それ以外はフィルターへ） @done(26-11-21 21:53) @project(設定画面)
+  ✔ clickMenuButton（0：オン／オフ、1：中身画面を開く、2：満杯で入れ替え） @done(26-11-21 21:53) @project(設定画面)
+  ✔ 変わるたびにコンポーネントへ保存する @done(26-11-21 21:53) @project(設定画面)
+  ✔ ShulkerPickerScreen（ボタン、状態表示、「空ならすべて収納」の説明）と GUI テクスチャ @done(26-11-21 21:53) @project(設定画面)
+  ✔ 画面を 194 幅に広げ、右上のボタンを移す（設定画面は登録スロットの下の行、中身画面はタイトルの左。決定 #36） @done(26-11-22 08:05) @project(設定画面)
+  ✔ GUI テクスチャを作るスクリプト（tools/gen_gui_textures.py） @done(26-11-22 08:05) @project(設定画面)
+  ✔ アイテム一覧（検索欄つき。設計書 4.6.5、決定 #40）：空のカーソルで見本スロットをクリックして開く。別画面と横に表示を一覧のボタンと設定 itemListBeside で切り替え、SetFilterSamplePayload で送る @done(26-11-22 12:20) @project(設定画面)
+  ✔ クライアント GameTest：アイテム一覧の文字、配置、検索、選んだアイテムが見本スロットに入ること @done(26-11-22 12:20) @project(設定画面)
+  ✔ 日本語入力での検索：ひらがなとカタカナ、全角と半角をそろえて比べる（SearchText）。クライアント GameTest で確かめる @done(26-11-22 12:45) @project(設定画面)
+  ✔ ホイールとボタンでのスクロール、狭いウィンドウでは横に表示できないこと（クライアント GameTest ItemListClientGameTest） @done(26-11-28 14:38) @project(設定画面)
+  ✔ PickerContentsMenu（27スロット、ShulkerBoxSlot と同じルール、変わるたびに CONTAINER へ書き戻す） @done(26-11-21 21:53) @project(中身画面)
+  ✔ clickMenuButton（0：設定画面へ戻る） @done(26-11-21 21:53) @project(中身画面)
+  ✔ PickerContentsScreen（独自テクスチャ picker_contents.png、タイトルはシュルカーの名前）と GUI テクスチャ @done(26-11-21 21:53) @project(中身画面)
+  ✔ 開く音と閉じる音 @done(26-11-21 21:53) @project(中身画面)
+  ✔ ModConfig（Gson、config/ak_shulker_picker.json。enabled / matchComponents / showTooltipContents。壊れていたら既定値で動かし、上書きしない） @done(26-11-21 21:53) @project(設定と連携)
+  ✔ /ak_shulker_picker reload コマンド（権限レベル 2） @done(26-11-21 21:53) @project(設定と連携)
+  ✔ ServerConfigPayload（参加時と設定変更時に送る）と ClientServerConfig。ツールチップに「サーバー設定で無効」を出す @done(26-11-21 21:53) @project(設定と連携)
+  ✔ ModMenuIntegration（YACL があるかを確認する） @done(26-11-21 21:53) @project(設定と連携)
+  ✔ YaclConfigScreen @done(26-11-21 21:53) @project(設定と連携)
+  ✔ 3通りで起動を確認する：両方なし / Mod Menu だけ / 両方あり（./gradlew runClientGameTest -Pcompat=none / modmenu / all で、クライアント GameTest がすべて通る） @done(26-11-28 14:27) @project(設定と連携)
+  ✔ Mod Menu だけのとき設定画面のファクトリーが null を返す（＝設定ボタンが無効）、両方あれば YACL の画面が開く（クライアント GameTest CompatClientGameTest を3通りで実行） @done(26-11-28 14:34) @project(設定と連携)
+  ✔ en_us.json @done(26-11-21 21:53) @project(ローカライズ)
+  ✔ ja_jp.json @done(26-11-21 21:53) @project(ローカライズ)
+  ✔ クライアント GameTest の実行環境（fabricApi.configureTests、src/gametest、./gradlew runClientGameTest） @done(26-11-22 08:05) @project(テスト)
+  ✔ クライアント GameTest：英語と日本語で画面の文字が収まること、右上にボタンが無いこと、スクリーンショット（決定 #37） @done(26-11-22 08:05) @project(テスト)
+  ✔ 翻訳ファイルの単体テスト（キー、形、引数が英語と日本語でそろっている） @done(26-11-22 08:05) @project(テスト)
+  ✔ サーバー側の GameTest を有効にする（configureTests の enableGameTests） @done(26-11-28 14:27) @project(テスト)
+  ✔ PickerFilter と AutoCollector の単体テスト（空フィルター、一時停止、画面を開いているときの除外を含む） @done(26-11-21 21:53) @project(テスト)
+  ✔ サーバー GameTest（PickerServerGameTests）：ブロックからの登録、W4 の設置、W5 の返却、自動収納、満杯と入れ替え、オフハンドの順、一時停止、画面を開いているあいだ、B1〜B5、一括破壊のドロップがピッカーに入る @done(26-11-28 14:27) @project(テスト)
+  ✔ 設定画面と中身画面の操作：登録スロット、見本スロット（置く・重複・Shift+クリックで消す）、Shift+クリックの振り分け、ボタン、ロック、閉じても複製しない、stillValid（サーバー GameTest PickerMenuGameTests）。画面を開いているあいだ自動収納が止まること（openScreenPausesThatPicker） @done(26-11-28 14:34) @project(テスト)
+  ✔ ワールドを読み込み直したあとも残ること（クライアント GameTest PersistenceClientGameTest。一括破壊は入り直すとオフになることも確認） @done(26-11-28 14:27) @project(テスト)
+  ✔ 設計書に一括破壊を書く（4.11、5.4、7章、8章、9〜11章） @done(26-11-28 13:37) @project(一括破壊)
+  ✔ 一括破壊の見直し（決定 #50：キーは G の1つ、壊し方と範囲は設定、スニーク中の動き、枠、硬さの差）を設計書に書く @done(26-11-28 13:45) @project(一括破壊)
+  ✔ H キーで壊し方の候補を切り替える形に直す（決定 #50） @done(26-11-28 13:46) @project(一括破壊)
+  ✔ 壊し方「範囲内のつながり」（connected_area）を設計書に足す（決定 #51） @done(26-11-28 13:47) @project(一括破壊)
+  ✔ 何層もまとめて掘る候補（ツルハシに 3×3×3・5×5×5）と上限の既定 125 を設計書に書く（決定 #52） @done(26-11-28 13:49) @project(一括破壊)
+  ✔ 範囲をマス目で決める設定画面と起点の位置を設計書に書く（4.11.8、決定 #53・#54） @done(26-11-28 13:54) @project(一括破壊)
+  ✔ 既定のキー G / H / J がバニラとぶつからないか確かめる（11.2 #45。GameTest で本物のキーを押して確認） @done(26-11-28 14:18) @project(一括破壊)
+  ✔ オン／オフの既定のキーを G（クイックアクションと同じ）から V に変える（決定 #56） @done(26-11-28 18:19) @project(一括破壊)
+  ✔ つながりの組：タグ bulk_break_group/*（鉱石8・木13）と BulkBreakRules.sameGroup、クライアント GameTest（決定 #55） @done(26-11-28 18:19) @project(一括破壊)
+  ✔ 斧で葉は壊さないと決める（決定 #57。クライアント GameTest で葉が残ることを確認） @done(26-11-28 18:19) @project(一括破壊)
+  ✔ 設計書 4.11.5 に、音付きは最初の4ブロックだけにすること（SOUND_LIMIT）を書く @done(26-11-28 18:19) @project(一括破壊)
+  ✔ ToolKind、BulkShape、BulkBreakRules、BulkBreakTargets（つながり・範囲・範囲内のつながり。ワールドに依存しない形）と単体テスト @done(26-11-28 14:15) @project(一括破壊)
+  ✔ ModConfig に bulkBreakEnabled / MaxBlocks / GatherDrops / HardnessMargin / Sneak / Preview と道具ごとの bulkBreakPickaxe・Shovel・Axe（候補 1〜5個と selected。範囲は cells と depth）を足す（範囲外と知らない値の扱い） @done(26-11-28 14:15) @project(一括破壊)
+  ✔ BulkBreakModePayload と BulkBreakState（切断で消す）、ServerConfigPayload に bulkBreakEnabled / MaxBlocks / HardnessMargin を足す @done(26-11-28 14:15) @project(一括破壊)
+  ✔ BulkBreakHandler（BEFORE / AFTER / CANCELED、処理中の印、止める条件、自分へのパーティクル） @done(26-11-28 14:15) @project(一括破壊)
+  ✔ DropGatherer（ENTITY_LOAD で覚え、足元へ移す。ティックの終わりに捨てる） @done(26-11-28 14:15) @project(一括破壊)
+  ✔ 除外タグ bulk_break_excluded.json @done(26-11-28 14:15) @project(一括破壊)
+  ✔ クライアント：BulkBreakKeys、ClientBulkBreakState、BulkBreakHud、アクションバーの表示 @done(26-11-28 14:15) @project(一括破壊)
+  ✔ クライアント：BulkBreakSettingsScreen（道具のタブ、候補、壊し方、9×9 のマス目とドラッグ、右クリックで起点を移す、奥行きのゲージ、壊す数）とクライアント GameTest @done(26-11-28 14:15) @project(一括破壊)
+  ✔ クライアント：BulkBreakPreview（枠。バニラの1ティックごとの Gizmo で描く。変わったときだけ求め直す） @done(26-11-28 14:15) @project(一括破壊)
+  ✔ 翻訳キー（key / hud / bulk_shape / message）を en_us と ja_jp に足し、翻訳ファイルのテストに key.category の例外を足す @done(26-11-28 14:15) @project(一括破壊)
+  ✔ YACL の設定画面に一括破壊の項目を足す（壊し方を編集ボタン、スニーク中の動き、枠、上限、硬さの差、ドロップ。保存したらサーバーへ送る） @done(26-11-28 14:15) @project(一括破壊)
+  ✔ クライアント GameTest（BulkBreakClientGameTest）：設定画面の文字と配置、マス目のクリック、状態の送信、HUD、枠、実際に壊した数、耐久値と壊れる手前で止まる、チェストと黒曜石を巻き込まない、スニーク、つながり、ドロップが足元に集まる @done(26-11-28 14:15) @project(一括破壊)
+  ✔ 一括破壊したら、アイテムはそのままドロップさせる（自動的に拾わない）：bulkBreakGatherDrops の既定を false に（決定 #58）。サーバー GameTest bulkBreakDropsStayWhereBroken @done(26-11-28 18:27) @project(一括破壊)
+  ✔ 設計書を更新する（4.5.1、4.5.3、4.6、4.6.3、4.11.2・4.11.3・4.11.8・4.11.9、5.1、5.4、9章、11.1） @done(26-11-29 12:30) @project(追加機能)
+  ✔ フィルターの除外モード：filter_exclude コンポーネント、PickerFilter の判定、設定画面のボタン（ID 3。2行目を「入れ替え」と「除外」に分ける）、見出しとツールチップ @done(26-11-29 12:30) @project(追加機能)
+  ✔ 満杯の知らせ：拾う処理で埋まり、入れ替えもできないときだけアクションバーと音（BUNDLE_INSERT_FAIL）で1回知らせる @done(26-11-29 12:30) @project(追加機能)
+  ✔ クワでの一括収穫：ToolKind.HOE、タグ bulk_harvest、育ちきった判定（age が最大）、いつも水平の面、age 0 で植え直し（種はドロップ → インベントリ） @done(26-11-29 12:30) @project(追加機能)
+  ✔ 一括破壊の設定画面のタブを4つにする（幅 62） @done(26-11-29 12:30) @project(追加機能)
+  ✔ 単体テスト（PickerFilterTest の除外モード、BulkBreakRulesTest、ModConfigTest のクワの既定）、サーバー GameTest（excludeFilterCollectsEverythingElse、fullNoticeOnlyWhenNoRoomAndNoSwap、hoeHarvestsAndReplants）、クライアント GameTest（除外ボタンと見出しの文字、2c のスクリーンショット） @done(26-11-29 12:30) @project(追加機能)
+  ✔ README を更新する @done(26-11-29 12:30) @project(追加機能)
+  ✔ クワで葉を一括破壊：タグ bulk_break_hoe（既定は #minecraft:leaves）、起点が葉なら普通の一括破壊（向きは見ている向き、作物は巻き込まない） @done(26-11-29 14:40) @project(追加機能)
+  ✔ サーバー GameTest（hoeBreaksConnectedLeaves） @done(26-11-29 14:40) @project(追加機能)
+  ✔ サーバー GameTest：登録をはじく場合（registerFromBlockRefusals：ロック付き・開いている途中・登録済みのピッカー入り（じかに・バンドルの中）・ルートテーブル付きはブロックも中身も残る、未登録のピッカー入りは登録できる、登録済みのピッカーでは何も変わらない）、共通の判定（registrationCheckWithPickers）、見本のパケットの確かめ（filterSamplePayloadIsChecked）、燃えると中身だけ落ちる（burningPickerDropsOnlyContents）、enabled = false で自動収納しない（disabledConfigStopsCollecting）、/ak_shulker_picker reload と壊れたファイル（reloadCommand）。runGameTest 31件とも通った @done(26-11-29 17:31) @project(テストの追加)
+  ✔ 自動テストの一覧（Docs/自動テスト一覧.md）を作り、すべて実行する。クライアント GameTest の openSettings / openContents が前の画面が閉じる前に進むことがあったのを直す @done(26-11-30 19:15) @project(テストの追加)
+  ✔ 足りなかった自動テストを足す：W3・W6、W4 で置けないとき、W4・W5 でインベントリが満杯のとき（サバイバル・クリエイティブ）、設定画面と中身画面の行き来、レシピと実績、拾った数の統計、ツールチップ（TooltipClientGameTest）、切断で一括破壊の状態が消えること。runGameTest 41件、クライアント GameTest 3通りとも通った @done(26-11-30 19:50) @project(テストの追加)
+  ✔ 直す：クリエイティブでインベントリが満杯のとき、W4・W5 で返したシュルカーが中身ごと消えていた（Inventory#add → placeItemBackInInventory） @done(26-11-30 19:50) @project(テストの追加)
+  ✔ HUD の位置を BulkBreakHudLayout に分けて単体テストにする（アクションバー・アイテム名・ホットバーと重ならない、真ん中、画面より広い文字が左にはみ出さない）。はみ出していたのを直す @done(26-12-02 20:30) @project(テストの追加)
+  ✔ 単体テスト：SneakModeTest、BulkBreakTagFilesTest（タグのファイルの項目が実在する）、PayloadCodecTest、BulkBreakRulesTest に上限の丸め（NaN を含む）、SearchTextTest（クライアント GameTest から移す。test に client の出力を足す） @done(26-12-02 20:30) @project(テストの追加)
+  ✔ サーバー GameTest BulkBreakRulesGameTests：道具の種類、起点の条件、硬さの差の境界、つながりの組、組のタグが重ならないこと。単体90件・サーバー46件・クライアント3通りとも通った @done(26-12-02 20:30) @project(テストの追加)
+  ✔ 一括破壊がオンのあいだはいつも HUD を出す（道具を持っていないときは「一括：オン」を灰色で。場所は今と同じホットバーの左）。翻訳キー hud.bulk_break_on、クライアント GameTest（checkHudWithoutTool） @done(26-11-29 18:20) @project(追加機能)
+  ✔ HUD の文字を「一括：」から「一括破壊：」に変える（ja_jp / en_us の hud.*、設計書、README、投稿の下書き） @done(26-11-30 21:00) @project(追加機能)
+  ✔ shots.bat でスクリーンショット bulk_break.png を撮り直す @done(26-12-04 08:08) @project(追加機能)
+  ✔ HUD をホットバーの左からホットバーの上の真ん中（アクションバーの1行上）に移す（設計書、README） @done(26-12-01 20:25) @project(追加機能)
+  ✔ ワークフローがリポジトリのルートに無く、GitHub Actions が一度も動いていなかったのを直す：Source/AkShulkerPickup/.github から .github/workflows/build.yml へ移し、working-directory を Source/AkShulkerPickup に @done(26-12-02 20:40) @project(CI)
+  ✔ CI では版番号を上げない（-Pci。設計書 7.6）。build のあとに runGameTest も動かし、失敗しても jar とテストのレポートを残す @done(26-12-02 20:40) @project(CI)
+  ✔ .gitattributes の gradlew の LF 指定が Source/AkShulkerPickup/gradlew に効いていなかったのを足す @done(26-12-02 20:40) @project(CI)
+  ✔ push して GitHub Actions が通ることを確かめる（PR #1・#2 の build が通った） @done(26-12-13 17:10) @project(CI)
+  ✔ 一括破壊はシュルカーピッカー（未登録でもよい）をインベントリかオフハンドに持っているときだけにする。設定 bulkBreakRequirePicker（既定 true）、HUD の「一括破壊：ピッカーが必要」、ServerConfigPayload に追加（設計書、README、投稿の下書き） @done(26-12-03 00:00) @project(追加機能)
+  ✔ ハサミで一括破壊する：道具の種類 SHEARS（葉・羊毛・ツタ・ヒカリゴケ・クモの巣。タグ bulk_break_shears をブロックとアイテムに追加）、既定の候補 つながり → 3×3×1 → 5×5×5、設定 bulkBreakShears、設定画面のタブを5つに（設計書、README、投稿の下書き、テスト） @done(26-12-03 21:22) @project(追加機能)
+  ✔ 満杯が近いことの知らせ：詰まり具合が設定 nearFullThreshold（既定 0.9、0 で無効）をまたいだら1回、アクションバーと高めの音で知らせる。入れ替えの準備があれば出さない（設計書 4.5.4、README、YACL、テスト） @done(26-12-03 21:50) @project(追加機能)
+  ✔ 「中身に合わせる」：ピッカーごとのオン／オフ（match_contents）。シュルカーに入っているアイテムも見本として扱い、除外と組み合わせられる。空のあいだはオフと同じ。設定画面にボタンの3行目を足し、ボタンの高さを 18 にして 194×240 に（設計書 4.5.1・4.6.3、テクスチャ、README、テスト） @done(26-12-03 21:50) @project(追加機能)
+  ✔ タグのフィルター：アイテム一覧で「#」から検索するとタグが出て、見本に置ける（代表のアイテム＋filter_tag コンポーネント、右上に #）。SetFilterSamplePayload にタグを追加（設計書 4.6.2・4.6.5・8章、README、投稿の下書き、テスト） @done(26-12-03 21:50) @project(追加機能)
+  ✔ shots.bat でスクリーンショット settings.png を撮り直す（設定画面にボタンの3行目が増えた） @done(26-12-04 08:08) @project(追加機能)
+  ✔ ./gradlew build -Prelease で 0.1.0 を作り、shots.bat で投稿用のスクリーンショット5枚を撮り直す @done(26-12-04 08:08) @project(リリース)
+  ✔ ホットバーへの補充 → 2026-12-12 に入れた（上の「追加機能（2026-12-12。設計書 決定 #74）」） @done(26-12-12 20:30) @project(追加の案.自動収納・ピッカー)
+  ✔ README.md を書く（機能、操作方法、レシピ、依存 Mod、Mod を外すとピッカーと中身が消えるという注意）：入れ替え、アイテム一覧、一括破壊、設定、テストのコマンドを追記 @done(26-11-28 14:27) @project(リリース)
+  ✔ ライセンスを LGPL 2.1 にそろえる（fabric.mod.json の license を LGPL-2.1-only にし、jar に LICENSE が入っていなかったのを直す） @done(26-11-28 18:12) @project(リリース)
+  ✔ アイコン（assets/ak_shulker_picker/icon.png） @done(26-11-21 21:53) @project(リリース)
+  ✔ ビルドした jar を確認する（Mod Menu と YACL が同梱されていないこと） @done(26-11-21 21:53) @project(リリース)
