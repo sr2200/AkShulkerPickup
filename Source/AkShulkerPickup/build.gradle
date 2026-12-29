@@ -96,6 +96,19 @@ tasks.matching { it.name == "runClientGameTestShots" }.configureEach {
 	dependsOn deleteShotsRunDir
 }
 
+// クライアントの起動ごとに、LWJGL の DLL を別のフォルダ（build/lwjgl/<run の名前>）に取り出す。既定の %TEMP%/lwjgl_<ユーザー名> は
+// ランチャーのゲームと共通で、同じ名前の DLL（shaderc）でも中身が違うことがあり、片方が動いている間、もう片方が起動で落ちる
+// （「Failed to locate library: shaderc.dll」）。
+loom {
+	runs {
+		configureEach { run ->
+			if (run.name.toLowerCase().contains("client")) {
+				run.vmArg "-Dorg.lwjgl.system.SharedLibraryExtractPath=${file("build/lwjgl/${run.name}").absolutePath}"
+			}
+		}
+	}
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
